@@ -1035,6 +1035,43 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
 
 /* Phones held sideways: the career screens keep their full layout and scale down to fit, so nothing scrolls */
 #pCareer.crZoomed .cr{zoom:var(--crZ);height:100%}
+/* League: every team's ratings, and the picked team's stars */
+.crCols.teams{grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr)}
+.crTeams tr.crPick{cursor:pointer}
+.crTeams tr.crPick:hover td{background:rgba(255,255,255,.06)}
+.crTeams tr.on td{background:rgba(242,179,61,.18)}
+.crTeams td:nth-child(n+2),.crTeams th:nth-child(n+2){text-align:center}
+.crTeamHead{display:flex;align-items:center;gap:12px;margin:2px 0 10px}
+.crTeamHead b{display:block;font-size:20px}
+.crTeamHead span{opacity:.75;font-size:14px}
+.crTeamRt{margin-bottom:12px}
+.crTeamRt em{display:block;font-style:normal;font-size:12px;opacity:.7}
+/* Phones held sideways: readable size, a slim header, and one scrolling middle between the header and the tabs */
+#pCareer.crPhone .cr{zoom:var(--crZ);height:100%;gap:6px}
+#pCareer.crPhone .crTitle{font-size:30px;gap:8px}
+#pCareer.crPhone .crTitle svg{width:26px;height:16px}
+#pCareer.crPhone .crMain{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:4px;gap:12px}
+#pCareer.crPhone .crMain > *,#pCareer.crPhone .crStack > .crCols,#pCareer.crPhone .crP.fill{flex:none}
+#pCareer.crPhone .crStack,#pCareer.crPhone .crCols,#pCareer.crPhone .crCol{height:auto}
+#pCareer.crPhone .crFill{overflow:visible;flex:none}
+#pCareer.crPhone .crTall{max-height:none;overflow:visible}
+#pCareer.crPhone .crNav .crB{padding-top:4px;padding-bottom:4px}
+#pCareer.crPhone .crTop{gap:8px}
+#pCareer.crPhone .crPill{min-height:30px;font-size:19px;padding:0 10px;border-width:2px}
+#pCareer.crPhone .crTitle{font-size:26px}
+#pCareer.crPhone .crStrip{padding:2px 8px;border-radius:9px}
+#pCareer.crPhone .crStrip::before{top:27px}
+#pCareer.crPhone .crNode{font-size:14px;line-height:1.05}
+#pCareer.crPhone .crNodeLab{font-size:13px}
+#pCareer.crPhone .crNodeRes{font-size:13px}
+#pCareer.crPhone .crNode > i{width:16px;height:16px;margin:2px 0;border-width:2px}
+#pCareer.crPhone .crNode.cur > i{width:20px;height:20px;margin:0}
+#pCareer.crPhone .crSteps span{font-size:15px;padding:1px 9px}
+#pCareer.crPhone .crNav{flex-wrap:nowrap;gap:5px}
+#pCareer.crPhone .crNav .crB{min-width:0;font-size:17px;padding-left:4px;padding-right:4px;white-space:nowrap}
+#pCareer.crPhone .crSteer .crSeg{flex-wrap:wrap;max-width:none}
+@media (max-width:760px){#pCareer.crPhone .crCols.dr,#pCareer.crPhone .crCols.teams{grid-template-columns:1fr}}
+@media (max-width:760px){#pCareer.crPhone .crCols.teams > :last-child{order:-1}}
 </style>
 </head>
 <body class="onhome">
@@ -2065,8 +2102,8 @@ function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify
 let gameClock = settings.qlen;
 // Difficulty tunes the opponent's simulated offense and how sharp your opponents play against you
 const DIFF = [
-  {name:"Rookie",  opp:0.72, defReact:0.36, zoneReact:0.46, intChance:0.2,  rush:1.35, run:1.35, box:0.75, blitz:0.5,  disguise:0.12},
-  {name:"Pro",     opp:0.88, defReact:0.28, zoneReact:0.38, intChance:0.28, rush:1.12, run:1.15, box:0.62, blitz:0.85, disguise:0.28},
+  {name:"Rookie",  opp:0.72, defReact:0.36, zoneReact:0.46, intChance:0.2,  rush:1.35, run:1.35, box:0.75, blitz:0.5,  disguise:0.12, spd:0.88},
+  {name:"Pro",     opp:0.88, defReact:0.28, zoneReact:0.38, intChance:0.28, rush:1.12, run:1.15, box:0.62, blitz:0.85, disguise:0.28, spd:0.94},
   {name:"Veteran", opp:1.04, defReact:0.21, zoneReact:0.29, intChance:0.38, rush:0.88, run:0.9,  box:0.46, blitz:1.1,  disguise:0.46, spd:1.015, contest:1.1, reach:1.05},
   {name:"Legend",  opp:1.15, defReact:0.13, zoneReact:0.17, intChance:0.5,  rush:0.6,  run:0.68, box:0.3,  blitz:1.3,  disguise:0.65, spd:1.04, contest:1.25, reach:1.15}
 ];
@@ -7443,7 +7480,7 @@ function setNum(e, num){
   drawNumber(e.rig.nm, num, e.rig.numColor);
 }
 // Every player starts each snap from his stock values; in a career game the stars then scale up from there
-// Legend defenders run a touch faster, on top of any career star numbers
+// Defender speed by difficulty: slower on Rookie and Pro, a touch faster on Veteran and Legend, on top of any career star numbers
 function applyStarStats(){
   applyStarCore();
   if (mode !== "game") return;
@@ -7841,11 +7878,15 @@ function crPostGame(g, my, them, F){
   // Press questions after big games
   let press = null;
   const streak = crStreak();
-  if (po) press = win ? "poWin" : "poLoss";
+  // Each playoff round has its own question; every other question comes up at most once a season
+  if (po){ const rd = g.r || 1; press = win ? (rd >= 4 ? "poChamp" : rd === 3 ? "poConf" : rd === 2 ? "poDiv" : "poWin") : "poLoss"; }
   else if (Math.abs(my - them) >= 21) press = win ? "blowWin" : "blowLoss";
   else if (streak >= 4) press = "winStreak";
   else if (streak <= -3) press = "lossStreak";
   else if (car.qb.teams.slice(0, -1).includes(opp)) press = "former";
+  const asked = car.pressAsked && car.pressAsked.s === car.L.season ? car.pressAsked : (car.pressAsked = {s:car.L.season, k:[]});
+  if (press && asked.k.includes(press)) press = null;
+  if (press) asked.k.push(press);
   if (!F.sim) creditTeamGame(opp, them, sacks, G.int);
   return {my, them, opp, win, home:g.h === me, label:weekLabel(), line, rate, ry:G.ry, rtd:G.rtd, sacks, sim:!!F.sim,
     clout:cloutLines, cloutNow:car.qb.clout, morale:moraleRows, grow:growRows, inj:injRows, notes, press:press ? {k:press, done:false} : null, scores:null, seen:false};
@@ -8166,6 +8207,8 @@ function crQueueWeekCards(){
     const t = crGmTradeIdea();
     if (t) crPushCard(Object.assign({k:"gmtrade"}, t));
   }
+  // Out of the playoffs: no more weekly questions until next season
+  if (Lg.phase === "playoffs" && crEliminated()) return;
   if (car.cards.length || crRand() > 0.42) return;
   const keys = crShuffle(Object.keys(EVENTS).filter(k => EVENTS[k].when && (car.cool[k] || 0) < Lg.season));
   for (const k of keys){
@@ -8197,6 +8240,9 @@ const PRESS = {
   blowWin:["Did you run up the score?", [["We play to the whistle", () => { addClout(2, "Press: played to the whistle"); groupMo("all", 2); }], ["Credit to them, they kept fighting", () => addClout(1, "Press: classy answer")]]],
   blowLoss:["What went wrong out there?", [["That’s on me", () => addClout(2, "Press: owned the loss")], ["The defense couldn’t get stops", () => { addClout(1, "Press: blamed the defense"); groupMo("def", -6); }], ["No comment", () => addClout(-2, "Press: no comment")]]],
   poWin:["Is this team built for a title run?", [["Absolutely", () => addClout(3, "Press: called your shot")], ["One game at a time", () => groupMo("all", 2)]]],
+  poDiv:["You’re one win from the conference title. Feeling the pressure?", [["Pressure is a privilege", () => addClout(3, "Press: embraced the moment")], ["We’re loose in that locker room", () => groupMo("all", 3)]]],
+  poConf:["You’re headed to the " + BOWL_NAME + ". What’s the message to your teammates?", [["Finish the job", () => addClout(3, "Press: finish the job")], ["Enjoy it, we earned this", () => groupMo("all", 3)]]],
+  poChamp:["Champions. What does this one mean to you?", [["Everything. This city deserves it", () => addClout(4, "Press: a title for the city")], ["It’s about the guys in that room", () => groupMo("all", 4)]]],
   poLoss:["Is the window closing on this team?", [["We’ll be back", () => addClout(2, "Press: we’ll be back")], ["We need more talent", () => { addClout(2, "Press: asked for help"); groupMo("all", -4); }]]],
   winStreak:["How long can this streak last?", [["Ask me in February", () => addClout(2, "Press: confident")], ["Every week is a new week", () => groupMo("all", 2)]]],
   lossStreak:["Are you still the guy for this team?", [["Yes. Next question", () => addClout(2, "Press: stood tall")], ["We all have to be better", () => groupMo("all", 2)]]],
@@ -8360,7 +8406,10 @@ function crAwards(){
   const madePO = Lg.po.seeds.some(s => s.includes(me));
   const aw = {rate, w:r.w, l:r.l, champ, madePO, mvp:false, pb:false, starPB:[], mvpName:"", lines:[]};
   // Regular season only: you against every other starting QB on the same scale
-  const board = qbBoard(), mine = board.findIndex(x => x.you), conf = board.filter(x => Lg.tm[x.t].cf === Lg.tm[me].cf);
+  // MVP: the best passing season on the leaders board among playoff teams. Pro Bowl: top three in your conference
+  const inPO = t => Lg.po.seeds.some(s => s.includes(t));
+  const board = qbBoard(), conf = board.filter(x => Lg.tm[x.t].cf === Lg.tm[me].cf);
+  const mvpBoard = board.filter(x => inPO(x.t)), mine = mvpBoard.findIndex(x => x.you);
   const enough = q.g >= 8 && q.att >= q.g * 3;
   if (enough && mine === 0){ aw.mvp = true; T.mvp++; }
   if (enough && conf.findIndex(x => x.you) < 3){ aw.pb = true; T.pb++; }
@@ -8374,7 +8423,7 @@ function crAwards(){
   if (aw.pb) addClout(6, "Pro Bowl");
   if (madePO) addClout(5, "Made the playoffs");
   if (r.w < r.l) addClout(-6, "Losing season");
-  if (!aw.mvp){ const b = board[0]; aw.mvpName = b.n + " (QB, " + Lg.tm[b.t].ab + ")"; }
+  if (!aw.mvp){ const b = mvpBoard.find(x => !x.you) || board.find(x => !x.you); aw.mvpName = b.n + " (QB, " + Lg.tm[b.t].ab + ")"; }
   // Teammates make the Pro Bowl as five star players or by landing in a league top five
   // Teammates make the Pro Bowl as five star players, or by matching the league's fifth best at their stat on the same footing
   const kk = paceNorm(), statOf = p => p.pos === "DL" ? "sk" : p.pos === "CB" || p.pos === "S" ? "int" : p.pos === "LB" ? "sk" : p.pos === "WR" || p.pos === "TE" || p.pos === "RB" ? "yds" : null;
@@ -8700,10 +8749,9 @@ function pacePlays(){
   return (prior * 2 + pc.plays) / (2 + pc.g);
 }
 function statScale(){ return clamp(pacePlays() / FULL_PLAYS, 0.12, 1.1); }
-// CPU box scores sit halfway between full length and your pace (on a log scale), so league numbers look like real seasons
-// without being out of reach; awards compare you after scaling your numbers up to the same footing
-function cpuScale(){ return Math.min(1, Math.sqrt(statScale())); }
-function paceNorm(){ return cpuScale() / statScale(); }
+// CPU box scores run at your pace, so the league leaders compare everyone on the same scale with no hidden multiplier
+function cpuScale(){ return statScale(); }
+function paceNorm(){ return 1; }
 function scaleInt(x, f){ const v = x * f, b = Math.floor(v); return b + (crRand() < v - b ? 1 : 0); }
 // A simmed game of yours is built at full length, then trimmed to your pace
 function scaleSimLine(F){
@@ -8720,17 +8768,19 @@ function scaleSimLine(F){
   Object.keys(G.dcred).forEach(id => { const d = G.dcred[id]; G.dcred[id] = {sk:scaleInt(d.sk, f), int:scaleInt(d.int, f)}; });
 }
 // Every starting QB's season on one scale: yards, touchdowns, picks, and wins
-function qbScore(yds, td, int, w){ return yds * 0.05 + td * 4 - int * 3 + w * 4; }
+// Scored from the same passing numbers the league leaders show
+function qbScore(yds, td, int){ return yds * 0.05 + td * 4 - int * 3; }
 function qbBoard(){
   const Lg = car.L, me = myTeam(), q = car.qb.s, out = [];
-  const k = paceNorm();
-  out.push({n:car.qb.name, t:me, you:true, sc:qbScore((q.yds + q.ry) * k, (q.td + q.rtd) * k, q.int * k, teamRecord(me).w)});
+  out.push({n:car.qb.name, t:me, you:true, yds:q.yds, td:q.td, int:q.int});
   Lg.tm.forEach(T => {
     if (T.i === me) return;
-    const qs = teamQB(T.i), w = teamRecord(T.i).w;
-    const Q = T.q || {yds:0, td:0, int:0};
-    out.push({n:qs ? qs.n : T.ab + " QB", t:T.i, sc:qbScore(Q.yds, Q.td, Q.int || 0, w)});
+    // A named starter is shown by his own numbers on the leaders board; otherwise the team's starter totals
+    const qs = teamQB(T.i), Q = T.q || {yds:0, td:0, int:0};
+    const own = qs && qs.s && qs.s.py;
+    out.push({n:qs ? qs.n : T.ab + " QB", t:T.i, yds:own ? qs.s.py : Q.yds, td:own ? qs.s.ptd : Q.td, int:Q.int || 0});
   });
+  out.forEach(x => { x.sc = qbScore(x.yds, x.td, x.int); });
   return out.sort((a, b) => b.sc - a.sc);
 }
 function creditTeamGame(t, pts, sacksBy, intsBy){
@@ -8894,7 +8944,7 @@ function crFireworks(big){
   };
   requestAnimationFrame(step);
 }
-let crLeagueView = "standings", crRetireAsk = false, crTradeAsk = null, crPosFilter = "All", crModal = null, crCardHide = false;
+let crLeagueView = "standings", crTeamPick = -1, crRetireAsk = false, crTradeAsk = null, crPosFilter = "All", crModal = null, crCardHide = false;
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"})[c]); }
 function crBtn(label, act, extra, cls){ return '<button type="button" class="crB' + (cls ? " " + cls : "") + '" data-cr="' + act + '"' + (extra || "") + '>' + label + '</button>'; }
 function goBtn(label, act, extra){ return crBtn(label + ' <i class="crArrow"></i>', act, extra, "go"); }
@@ -8933,9 +8983,12 @@ function crFit(){
   const el = $("pCareer"), card = $("ovCard");
   if (!el || !card || el.hidden) return;
   const w = card.clientWidth, h = card.clientHeight;
-  const z = w > 600 && (h < 600 || w < 1100) ? Math.max(0.45, Math.min(1, h / 660, w / 1150)) : 1;
+  // Phones held sideways: keep text readable (no smaller than 80%) and scroll the middle of the screen instead of shrinking it all
+  const phone = w > 480 && h < 520;
+  const z = phone ? Math.min(1, Math.max(0.8, w / 1150)) : w > 600 && (h < 600 || w < 1100) ? Math.max(0.45, Math.min(1, h / 660, w / 1150)) : 1;
   el.style.setProperty("--crZ", z.toFixed(3));
-  el.classList.toggle("crZoomed", z < 1);
+  el.classList.toggle("crPhone", phone);
+  el.classList.toggle("crZoomed", !phone && z < 1);
 }
 window.addEventListener("resize", () => setTimeout(crFit, 50));
 function renderCareer(){
@@ -8949,7 +9002,12 @@ function renderCareer(){
   else if (crView === "draftday") h = draftDayHtml();
   else if (car.post && !car.post.seen) h = postHtml();
   else h = hubHtml();
+  // Keep the scroll position when a button re-draws the same screen (phones scroll the middle of the screen)
+  const pm = el.querySelector(".crMain"), key = crView + "|" + crTab + "|" + crLeagueView + "|" + (car && car.L && car.L.off ? car.L.off.step : "");
+  const keep = pm && renderCareer.key === key && !renderCareer.top ? pm.scrollTop : 0;
+  renderCareer.key = key; renderCareer.top = false;
   el.innerHTML = '<div class="cr">' + h + (crMsg ? '<div class="crToast" role="status">' + esc(crMsg) + '</div>' : '') + '</div>';
+  if (keep){ const nm = el.querySelector(".crMain"); if (nm) nm.scrollTop = keep; }
   // Celebrate once per offseason when the awards screen first shows
   if (car && car.L.off && car.L.off.step === "awards" && crTab === "week" && crView === "hub" && !car.L.off.fx){
     const a = car.L.off.aw;
@@ -9237,10 +9295,32 @@ function leadersHtml(){
   }).join("") + '</tbody></table>' : '<p class="crDim">No games yet</p>')).join("") + '</div>';
 }
 function standingsHtml(){
-  const seg = '<div class="crSeg crView">' + [["standings", "Standings"], ["leaders", "Leaders"]].map(([k, n]) => '<button type="button" data-cr="lview" data-k="' + k + '" class="' + (crLeagueView === k ? "on" : "") + '">' + n + '</button>').join("") + '</div>';
+  const seg = '<div class="crSeg crView">' + [["standings", "Standings"], ["leaders", "Leaders"], ["teams", "Teams"]].map(([k, n]) => '<button type="button" data-cr="lview" data-k="' + k + '" class="' + (crLeagueView === k ? "on" : "") + '">' + n + '</button>').join("") + '</div>';
   if (crLeagueView === "leaders") return '<div class="crStack">' + seg + leadersHtml() + '</div>';
+  if (crLeagueView === "teams") return '<div class="crStack">' + seg + teamsHtml() + '</div>';
   return '<div class="crStack">' + seg + standingsCols() + '</div>';
 }
+// ---------- Every team: offense and defense ratings, and any team's stars ----------
+function teamsHtml(){
+  const Lg = car.L, me = myTeam(), n = Lg.tm.length;
+  const R = Lg.tm.map(T => ({t:T.i, off:Math.round(teamRating(T.i, "off")), def:Math.round(teamRating(T.i, "def"))}));
+  R.forEach(x => { x.ovr = Math.round((x.off + x.def) / 2); });
+  const rank = (k, v) => 1 + R.filter(x => x[k] > v).length;
+  if (crTeamPick < 0 || crTeamPick >= n) crTeamPick = me;
+  const rows = R.slice().sort((a, b) => b.ovr - a.ovr).map(x => {
+    const r = teamRecord(x.t);
+    return '<tr class="crPick' + (x.t === me ? " me" : "") + (x.t === crTeamPick ? " on" : "") + '" data-cr="lteam" data-i="' + x.t + '" title="' + esc(cityOf(x.t)) + '"><td>' + chip(x.t, true) + '</td><td>' + r.w + '-' + r.l + '</td><td>' + x.off + '</td><td>' + x.def + '</td><td><b>' + x.ovr + '</b></td></tr>';
+  }).join("");
+  const list = fillPanel("All teams", '<table class="crT tight crTeams"><thead><tr><th>Team</th><th>Rec</th><th>Off</th><th>Def</th><th>Ovr</th></tr></thead><tbody>' + rows + '</tbody></table>');
+  const x = R[crTeamPick], r = teamRecord(crTeamPick), qb = crTeamPick === me ? null : teamQB(crTeamPick);
+  const tiles = [["Offense", x.off, rank("off", x.off)], ["Defense", x.def, rank("def", x.def)], ["Overall", x.ovr, rank("ovr", x.ovr)]]
+    .map(([k, v, rk]) => '<div><span>' + k + '</span><b>' + v + '</b><em>' + rk + ordSuffix(rk) + ' of ' + n + '</em></div>').join("");
+  const head = '<div class="crTeamHead">' + chip(crTeamPick) + '<div><b>' + esc(cityOf(crTeamPick)) + '</b><span>' + r.w + 'W ' + r.l + 'L' +
+    (crTeamPick === me ? ' · your team' : qb ? ' · QB ' + esc(qb.n) : ' · generic QB') + '</span></div></div>';
+  const detail = fillPanel("Team", head + '<div class="crStatRow crTeamRt">' + tiles + '</div>' + rosterTable(crTeamPick, true), "wide");
+  return '<div class="crCols teams">' + list + detail + '</div>';
+}
+function ordSuffix(k){ const t = k % 100; return t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][k % 10] || "th"; }
 function standingsCols(){
   return '<div class="crCols">' + [0, 1].map(cf => fillPanel(CONF_NAMES[cf], '<div class="crDivs">' + [0, 1, 2, 3].map(dv => '<table class="crT tight"><thead><tr><th>' + DIV_NAMES[dv] + '</th><th>W</th><th>L</th><th>PF</th><th>PA</th></tr></thead><tbody>' +
     divStandings(cf, dv).map(t => { const r = teamRecord(t); return '<tr class="' + (t === myTeam() ? "me" : "") + '" title="' + esc(cityOf(t)) + '"><td>' + chip(t, true) + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + r.pf + '</td><td>' + r.pa + '</td></tr>'; }).join("") + '</tbody></table>').join("") + '</div>' + playoffPicture(cf))).join("") + '</div>';
@@ -9432,7 +9512,8 @@ function frExitToCareer(){
   $("ovCard").scrollTop = 0;
 }
 function crClick(e){
-  const b = e.target.closest("button");
+  // Buttons, plus table rows that pick a team in the Teams view
+  const b = e.target.closest("button") || e.target.closest("tr[data-cr]");
   if (!b || b.disabled) return;
   if (b.dataset.opt && car){ car.opts[b.dataset.opt] = parseV(b.dataset.v); normOpts(car.opts); carSave(); renderCareer(); return; }
   const a = b.dataset.cr, i = b.dataset.i !== undefined ? +b.dataset.i : null;
@@ -9487,6 +9568,7 @@ function crClick(e){
   else if (a === "sign") crRecruit(i);
   else if (a === "release") crRelease(i);
   else if (a === "lview") crLeagueView = b.dataset.k;
+  else if (a === "lteam"){ crTeamPick = i; renderCareer.top = true; }
   else if (a === "tradecancel"){ crTradeAsk = null; crModal = null; }
   else if (a === "tradego"){
     const t = crTradeAsk, tgt = t && P(t.id);
@@ -11405,7 +11487,7 @@ function bpStep(d, dt){
 // ---------- Rush: lead the QB, keep contain, run the stunt ----------
 function rushStep(d, dt){
   const tSnap = playClock - snapClock;
-  let sp = Math.min(d.max, CFG.rushSpeed * (d.rushMul || 1) + (d.isDL ? 0 : 1));
+  let sp = Math.min(d.max, CFG.rushSpeed * (d.rushMul || 1) * Math.min(1, diff().spd || 1) + (d.isDL ? 0 : 1));
   // Once he is out of the pocket or holding it too long, it's a footrace
   if (defQB.out || tSnap > 3) sp = d.max * Math.min(1, d.rushMul || 1);
   if (d.rw && tSnap < d.rw.until){
