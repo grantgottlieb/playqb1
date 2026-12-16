@@ -1072,6 +1072,38 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
 #pCareer.crPhone .crSteer .crSeg{flex-wrap:wrap;max-width:none}
 @media (max-width:760px){#pCareer.crPhone .crCols.dr,#pCareer.crPhone .crCols.teams{grid-template-columns:1fr}}
 @media (max-width:760px){#pCareer.crPhone .crCols.teams > :last-child{order:-1}}
+/* Phone sub tabs and simplified screens */
+.crSeg.crSub{flex:none;display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto}
+.crSeg.crSub button{font-size:17px;padding:4px 14px;white-space:nowrap}
+.crSeg.crSub2{flex:none;display:flex;gap:6px;margin-bottom:-4px}
+.crSeg.crSub2.wrap{flex-wrap:wrap}
+.crSeg.crSub2 button{font-size:15px;padding:2px 10px}
+.crPhTwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:start}
+.crPhTwo .crTiles{height:auto}
+.crPhGame{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:10px;padding:6px 0 10px}
+.crPhGame > em{font-style:normal;font-weight:800;font-size:30px;color:#f2b33d}
+.crPhGame > div{display:flex;align-items:center;gap:12px}
+.crPhGame .crHero{grid-column:1/-1}
+.crPhSide{flex-direction:column;gap:4px !important}
+.crPhSide .teamChip{font-size:28px}
+.crPhSide > b{font-size:22px}
+.crPhSide > span{font-size:15px;color:#cfe0f5}
+.crPhGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.crPhT td,.crPhT th{padding-top:5px;padding-bottom:5px}
+.crPhHint{margin:6px 0 0;font-size:13px;text-transform:none;letter-spacing:0}
+.crLeaders.one{display:block}
+.crPhGame{padding:2px 0 4px}
+.crPhSide > div{display:flex;align-items:center;gap:10px}
+.crPhSide .teamChip{font-size:24px}
+.crPhSide > span{font-size:14px;white-space:nowrap}
+.crPhSide .crStars,.crPhSide span span{font-size:14px}
+.crPhGame > em{font-size:24px}
+#pCareer.crPhone .crP.match{padding-top:18px;padding-bottom:8px}
+#pCareer.crPhone .crP.match .crRow{margin-top:4px}
+.crPhTwo .crTiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.crPhTwo .crTiles > .wide2{grid-column:1/-1}
+.crPhTwo .crTile .crBigStat{font-size:20px}
+.crTeamX{margin-left:auto}
 </style>
 </head>
 <body class="onhome">
@@ -8985,9 +9017,12 @@ function crFit(){
   const w = card.clientWidth, h = card.clientHeight;
   // Phones held sideways: keep text readable (no smaller than 80%) and scroll the middle of the screen instead of shrinking it all
   const phone = w > 480 && h < 520;
-  const z = phone ? Math.min(1, Math.max(0.8, w / 1150)) : w > 600 && (h < 600 || w < 1100) ? Math.max(0.45, Math.min(1, h / 660, w / 1150)) : 1;
+  const z = phone ? Math.min(1, Math.max(0.88, w / 1150)) : w > 600 && (h < 600 || w < 1100) ? Math.max(0.45, Math.min(1, h / 660, w / 1150)) : 1;
   el.style.setProperty("--crZ", z.toFixed(3));
+  const was = el.classList.contains("crPhone");
   el.classList.toggle("crPhone", phone);
+  // Turning the phone (or resizing) between layouts redraws with the right one
+  if (was !== phone && car && !crFit.busy){ crFit.busy = true; setTimeout(() => { crFit.busy = false; renderCareer(); }, 0); }
   el.classList.toggle("crZoomed", !phone && z < 1);
 }
 window.addEventListener("resize", () => setTimeout(crFit, 50));
@@ -9003,7 +9038,7 @@ function renderCareer(){
   else if (car.post && !car.post.seen) h = postHtml();
   else h = hubHtml();
   // Keep the scroll position when a button re-draws the same screen (phones scroll the middle of the screen)
-  const pm = el.querySelector(".crMain"), key = crView + "|" + crTab + "|" + crLeagueView + "|" + (car && car.L && car.L.off ? car.L.off.step : "");
+  const pm = el.querySelector(".crMain"), key = crView + "|" + crTab + "|" + crLeagueView + "|" + (crSub[crTab] || "") + "|" + (crSub.post || "") + "|" + crConf + "|" + crLeadCat + "|" + (car && car.L && car.L.off ? car.L.off.step : "");
   const keep = pm && renderCareer.key === key && !renderCareer.top ? pm.scrollTop : 0;
   renderCareer.key = key; renderCareer.top = false;
   el.innerHTML = '<div class="cr">' + h + (crMsg ? '<div class="crToast" role="status">' + esc(crMsg) + '</div>' : '') + '</div>';
@@ -9077,15 +9112,18 @@ function stripNodes(){
 function hubHtml(){
   const t = myTeam(), Lg = car.L;
   let body;
-  if (crTab === "week") body = Lg.phase === "offseason" ? offseasonHtml() : weekHtml();
-  else if (crTab === "roster") body = rosterHtml();
-  else if (crTab === "standings") body = standingsHtml();
+  const ph = crIsPhone();
+  if (crTab === "week") body = Lg.phase === "offseason" ? offseasonHtml() : ph ? weekPhone() : weekHtml();
+  else if (crTab === "roster") body = ph ? rosterPhone() : rosterHtml();
+  else if (crTab === "standings") body = ph ? leaguePhone() : standingsHtml();
   else if (crTab === "schedule") body = scheduleHtml();
-  else if (crTab === "front") body = frontHtml();
-  else body = careerTabHtml();
+  else if (crTab === "front") body = ph ? frontPhone() : frontHtml();
+  else body = ph ? careerPhone() : careerTabHtml();
+  // The schedule strip: always on bigger screens; on phones only with this week's game
+  const strip = crTab === "week" && (!ph || Lg.phase === "offseason" || subPick("week", PH_WEEK) === "game");
   const left = '<span class="crBolt">' + ICON.bolt + '</span><b>' + car.qb.clout + '</b>';
   const right = Lg.year + (Lg.phase === "offseason" ? " · Off" : "");
-  return topBar(esc(cityOf(t)), left, right) + (crTab === "week" ? stripNodes() : "") + '<main class="crMain">' + body + '</main>' +
+  return topBar(esc(cityOf(t)), left, right) + (strip ? stripNodes() : "") + '<main class="crMain">' + body + '</main>' +
     '<nav class="crNav">' + '<button type="button" class="crB icon" data-cr="exitask" title="Main menu" aria-label="Main menu">' + ICON.menu + '</button>' +
     CR_NAV.map(([k, n]) => '<button type="button" class="crB' + (crTab === k ? " on" : "") + '" data-cr="tab" data-k="' + k + '">' + n + '</button>').join("") + '</nav>' + modalHtml();
 }
@@ -9197,12 +9235,14 @@ function modalHtml(post){
       '<div class="crOfferRow"><div class="crOfferBar"><i style="width:' + pct + '%" class="' + (chk.ok ? "ok" : "") + '"></i></div><span>' + (chk.full ? "Six stars: send one back" : chk.ok ? "Fair deal" : "Add more") + '</span></div>' +
       '<div class="crAssets">' + (assets || '<p class="crDim">Nothing to offer</p>') + '</div>' +
       '<div class="crRow end">' + crBtn("Auto", "tauto", "", "sm") + crBtn("Cancel", "tradecancel") + goBtn(ICON.bolt + cost, "tradego", !chk.ok || car.qb.clout < cost ? " disabled" : "") + '</div>';
+  } else if (crModal === "team" && crTeamPick >= 0){
+    inner = teamCardHtml(crTeamPick);
   } else if (crModal === "exit"){
     inner = '<h3 class="crL">Main menu?</h3><p class="crCardText">Your career is saved.</p><div class="crRow end">' + crBtn("Stay", "closemodal") + goBtn("Exit", "home") + '</div>';
   } else if (crModal === "retire"){
     inner = '<h3 class="crL">Retire?</h3><p class="crCardText">Your career ends for good.</p><div class="crRow end">' + crBtn("No", "closemodal") + goBtn("Retire", "retireyes") + '</div>';
   }
-  return inner ? '<div class="crModal"><div class="crModalCard' + (inner.includes("crHow") ? " wide" : "") + '">' + inner + '</div></div>' : "";
+  return inner ? '<div class="crModal"><div class="crModalCard' + (inner.includes("crHow") || crModal === "team" ? " wide" : "") + '">' + inner + '</div></div>' : "";
 }
 // ---------- Player cards: any name you can click ----------
 let crCardKey = null;
@@ -9287,9 +9327,9 @@ function playoffPicture(cf){
   return '<div class="crPic"><h4>' + (po ? "Playoff field" : "Playoff picture") + '</h4><div class="crSeeds">' + seeds.map((t, k) => row(t, k + 1)).join("") + '</div>' +
     (hunt.length ? '<h4>In the hunt</h4><div class="crSeeds">' + hunt.map(t => row(t, "·")).join("") + '</div>' : '') + '</div>';
 }
-function leadersHtml(){
-  const L0 = leaders();
-  return '<div class="crLeaders">' + L0.map(([title, rows, qb]) => panel(title, rows.length ? '<table class="crT tight"><tbody>' + rows.map(([x, v], k) => {
+function leadersHtml(only){
+  const L0 = leaders().filter((x, i) => only === undefined || i === only);
+  return '<div class="crLeaders' + (only === undefined ? '' : ' one') + '">' + L0.map(([title, rows, qb]) => panel(title, rows.length ? '<table class="crT tight"><tbody>' + rows.map(([x, v], k) => {
     const team = qb ? x.t : x.tm, me = qb ? x.you : x.tm === myTeam();
     return '<tr class="' + (me ? "me" : "") + '"><td class="crDim">' + (k + 1) + '</td><td>' + chip(team, true) + '</td><td class="nm">' + (qb ? (x.you ? '<button type="button" class="crName" data-cr="pcard" data-k="me">' + esc(x.n) + '</button>' : x.id ? pName(P(x.id)) : esc(x.n)) : pName(x)) + (qb ? '' : ' <em class="crPos ' + sideOf(x) + '">' + x.pos + '</em>') + '</td><td class="crLeadV">' + v + '</td></tr>';
   }).join("") + '</tbody></table>' : '<p class="crDim">No games yet</p>')).join("") + '</div>';
@@ -9338,7 +9378,7 @@ function scheduleHtml(){
   if (car.L.po) car.L.po.games.filter(g => g.h === me || g.a === me).forEach(g => tiles.push(tile(["", "WC", "DIV", "CONF", "BOWL"][g.r], g)));
   return '<div class="crStack">' + fillPanel(car.L.year + " schedule", '<div class="crWeeks">' + tiles.join("") + '</div>', "wide") + '</div>';
 }
-function frontHtml(){
+function frontHtml(only){
   const Lg = car.L, picks = myPicks(), mine = car.L.tm[myTeam()].st.length, full = mine >= 6;
   const pickPanel = panel("Picks", '<div class="crChips">' + (picks.length ? picks.map(k => '<span>' + pickLabel(k) + '</span>').join("") : '<span class="crDim">None</span>') + '</div>', "slim");
   const left = Lg.phase === "regular" ? Math.max(0, 9 - Lg.week + 1) : 0;
@@ -9359,18 +9399,24 @@ function frontHtml(){
   const faPanel = fillPanel("Free agents · " + mine + " / 6 stars", faOpen ? (fa.length ? '<table class="crT tight"><tbody>' + fa.slice(0, 30).map(p => '<tr><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' +
     crBtn("Sign " + ICON.bolt + 8 * starsOf(p), "sign", ' data-i="' + p.id + '"' + (full || car.qb.clout < 8 * starsOf(p) ? " disabled" : ""), "sm") + '</td></tr>').join("") + '</tbody></table>' : '<p class="crDim">Nobody available</p>')
     : '<div class="crMid"><p class="crDim center">' + (Lg.phase === "offseason" ? "Free agency is a step in the offseason" : "Closed for the playoffs") + '</p></div>');
+  if (only === "trades") return trade;
+  if (only === "fa") return faPanel;
+  if (only === "picks") return pickPanel;
   return '<div class="crCols"><div class="crCol">' + trade + '</div><div class="crCol">' + faPanel + pickPanel + '</div></div>';
 }
-function careerTabHtml(){
+function careerTabHtml(only){
   const q = car.qb, C = q.car, cur = car.L.phase !== "offseason" ? sumSeason(C, q.s) : C;
   const tiles = [["Record", q.tot.w + "W " + q.tot.l + "L"], ["Titles", q.tot.titles], ["MVP", q.tot.mvp], ["Pro Bowl", q.tot.pb], ["Yards", cur.yds], ["TD", cur.td], ["Rating", passerRating(cur).toFixed(1)]];
   const row = (lab, st, team) => '<tr><td>' + lab + '</td><td>' + (team !== undefined ? chip(team, true) : '') + '</td><td>' + st.comp + '/' + st.att + '</td><td>' + st.yds + '</td><td>' + st.td + '</td><td>' + st.int + '</td><td>' + passerRating(st).toFixed(1) + '</td></tr>';
-  return '<div class="crStack">' + panel(esc(q.name) + " #" + q.num, '<div class="crQb"><div class="crLevel">' + level()[0] + '</div><div class="crDim">Age ' + q.age + ' · ' + Math.max(q.yrs, 0) + ' yr deal' + (q.shopping ? ' · <span class="crBad">On the block</span>' : '') + '</div></div>' +
-    '<div class="crStatRow">' + tiles.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>', "wide hl") +
-    fillPanel("Seasons", '<table class="crT tight"><thead><tr><th>Year</th><th></th><th>Cmp</th><th>Yds</th><th>TD</th><th>Int</th><th>Rtg</th></tr></thead><tbody>' +
-      q.hist.map(x => row(x.year + (x.mvp ? " MVP" : "") + (x.pb ? " PB" : ""), x, x.team)).join("") + (car.L.phase !== "offseason" ? row(car.L.year, q.s, myTeam()) : "") + '</tbody></table>') +
-    '<div class="crRow">' + crBtn("Backup", "export") + '<label class="crB">Restore<input type="file" accept=".json,application/json" id="crImportFile" hidden></label>' + crBtn("History", "history") +
-    crBtn("Retire", "retire", car.inGame ? " disabled" : "", "danger") + '</div></div>';
+  const top = () => panel(esc(q.name) + " #" + q.num, '<div class="crQb"><div class="crLevel">' + level()[0] + '</div><div class="crDim">Age ' + q.age + ' · ' + Math.max(q.yrs, 0) + ' yr deal' + (q.shopping ? ' · <span class="crBad">On the block</span>' : '') + '</div></div>' +
+    '<div class="crStatRow">' + tiles.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>', "wide hl");
+  const seasons = () => fillPanel("Seasons", '<table class="crT tight"><thead><tr><th>Year</th><th></th><th>Cmp</th><th>Yds</th><th>TD</th><th>Int</th><th>Rtg</th></tr></thead><tbody>' +
+      q.hist.map(x => row(x.year + (x.mvp ? " MVP" : "") + (x.pb ? " PB" : ""), x, x.team)).join("") + (car.L.phase !== "offseason" ? row(car.L.year, q.s, myTeam()) : "") + '</tbody></table>');
+  const btns = () => '<div class="crRow">' + crBtn("Backup", "export") + '<label class="crB">Restore<input type="file" accept=".json,application/json" id="crImportFile" hidden></label>' + crBtn("History", "history") +
+    crBtn("Retire", "retire", car.inGame ? " disabled" : "", "danger") + '</div>';
+  if (only === "me") return top() + btns();
+  if (only === "seasons") return seasons();
+  return '<div class="crStack">' + top() + seasons() + btns() + '</div>';
 }
 function sumSeason(a, b){ const o = {}; Object.keys(a).forEach(k => { o[k] = (a[k] || 0) + (b[k] || 0); }); return o; }
 // ---------- Postgame ----------
@@ -9398,7 +9444,7 @@ function postHtml(){
     (p.inj.length ? '<ul class="crNews">' + p.inj.map(x => '<li class="crBad">' + esc(x) + '</li>').join("") + '</ul>' : '');
   const right = fillPanel("Locker room", room) + (p.scores ? fillPanel("Around the league", scoresGrid(p.scores)) : '');
   return topBar(p.win ? "Victory" : "Defeat", '<span class="crBolt">' + ICON.bolt + '</span><b>' + car.qb.clout + '</b>', p.label.replace("Week ", "Wk ")) +
-    '<main class="crMain"><div class="crCols"><div class="crCol">' + left + '</div><div class="crCol">' + right + '</div></div></main>' +
+    '<main class="crMain">' + (crIsPhone() ? postPhone(left, right) : '<div class="crCols"><div class="crCol">' + left + '</div><div class="crCol">' + right + '</div></div>') + '</main>' +
     '<div class="crRow end crFoot">' + goBtn("Continue", "postdone", p.press && !p.press.done ? " disabled" : "") + '</div>' + modalHtml(true);
 }
 function offseasonHtml(){
@@ -9551,7 +9597,7 @@ function crClick(e){
   else if (a === "bye") crSimMyBye();
   else if (a === "simround") crSimRound();
   else if (a === "press") crAnswerPress(i);
-  else if (a === "postdone"){ car.post.seen = true; carSave(); crTab = "week"; $("ovCard").scrollTop = 0; }
+  else if (a === "postdone"){ crSub.post = "result"; car.post.seen = true; carSave(); crTab = "week"; $("ovCard").scrollTop = 0; }
   else if (a === "next"){ crNextStep(); carSave(); $("ovCard").scrollTop = 0; }
   else if (a === "pickteam") crChooseTeam(i);
   else if (a === "convince") crConvince(i);
@@ -9568,7 +9614,11 @@ function crClick(e){
   else if (a === "sign") crRecruit(i);
   else if (a === "release") crRelease(i);
   else if (a === "lview") crLeagueView = b.dataset.k;
-  else if (a === "lteam"){ crTeamPick = i; renderCareer.top = true; }
+  else if (a === "lteam"){ crTeamPick = i; if (crIsPhone()) crModal = "team"; else renderCareer.top = true; }
+  else if (a === "sub") crSub[crTab] = b.dataset.k;
+  else if (a === "psub") crSub.post = b.dataset.k;
+  else if (a === "conf") crConf = i;
+  else if (a === "lcat") crLeadCat = i;
   else if (a === "tradecancel"){ crTradeAsk = null; crModal = null; }
   else if (a === "tradego"){
     const t = crTradeAsk, tgt = t && P(t.id);
@@ -9595,6 +9645,118 @@ function initCareerTile(){
   tile.addEventListener("click", openCareer);
 }
 initCareerTile();
+// ---------- Phones: one thing per screen, with small sub tabs inside each section ----------
+const crSub = {};
+function crIsPhone(){ const el = $("pCareer"); return !!el && el.classList.contains("crPhone"); }
+function subPick(tab, opts){
+  if (!opts.some(o => o[0] === crSub[tab])) crSub[tab] = opts[0][0];
+  return crSub[tab];
+}
+function subSeg(tab, opts){
+  const cur = subPick(tab, opts);
+  return '<div class="crSeg crSub">' + opts.map(([k, n]) => '<button type="button" data-cr="sub" data-k="' + k + '" class="' + (cur === k ? "on" : "") + '">' + n + '</button>').join("") + '</div>';
+}
+const PH_WEEK = [["game", "This week"], ["team", "My team"], ["news", "Around the league"]];
+function weekPhone(){
+  const Lg = car.L, t = myTeam(), sub = subPick("week", PH_WEEK);
+  let body;
+  if (sub === "team") body = '<div class="crPhTwo">' + (Lg.phase === "playoffs" ? fillPanel("Playoffs", bracketBody(), "br") : divPanel(t)) + statTiles(t) + '</div>';
+  else if (sub === "news") body = lastWeekPanel();
+  else body = gamePhone();
+  return '<div class="crStack">' + subSeg("week", PH_WEEK) + body + '</div>';
+}
+// The game this week, Retro Bowl simple: the two teams, their ratings, and the buttons
+function gamePhone(){
+  const Lg = car.L, me = myTeam();
+  if (car.inGame){
+    const sv = car.inGame, F = sv.fr || {};
+    return panel("In progress", '<div class="crPhGame"><div>' + chip(me) + '<b class="crScoreBig">' + sv.stats.pts + '</b></div><em>' + (sv.ot ? "OT" : "Q" + Math.min(sv.quarter || 1, 4)) + '</em><div><b class="crScoreBig">' + sv.oppPts + '</b>' + (F.oppTeam !== undefined ? chip(F.oppTeam) : "") + '</div></div>' +
+      '<div class="crRow end">' + goBtn("Resume", "resume") + '</div>', "match");
+  }
+  const g = currentGame(), respond = car.cards.length ? goBtn("Respond", "cardshow") : null;
+  if (!g || g.hs !== null){
+    const label = Lg.phase === "regular" ? "Week " + Lg.week : weekLabel();
+    const what = Lg.phase === "regular" ? "Bye week" : crEliminated() ? "Season over" : "Bye";
+    return panel(label, '<div class="crPhGame"><div class="crHero">' + what + '</div></div><div class="crRow end">' + (respond || goBtn(Lg.phase === "regular" ? "Sim week" : "Next round", Lg.phase === "regular" ? "bye" : "simround")) + '</div>', "match");
+  }
+  const o = g.h === me ? g.a : g.h, home = g.h === me, neutral = Lg.phase === "playoffs" && Lg.po.round === 4;
+  const side = t => '<div class="crPhSide"><div>' + chip(t) + '<b>' + recShort(t).replace(" and ", "W ") + 'L</b></div><span>OFF ' + stars(rStars(teamRating(t, "off")), "off") + ' DEF ' + stars(rStars(teamRating(t, "def")), "def") + '</span></div>';
+  return panel(Lg.phase === "regular" ? "Week " + Lg.week : weekLabel(), '<div class="crPhGame">' + side(me) + '<em>' + (neutral || home ? "VS" : "AT") + '</em>' + side(o) + '</div>' +
+    '<div class="crRow end"><button type="button" class="crB icon" data-cr="opts" title="Game settings" aria-label="Game settings">' + ICON.gear + '</button>' +
+    (respond || crBtn("Sim", "sim") + goBtn("Play", "play")) + '</div>', "match");
+}
+// After a game on a phone: the result, then the locker room, one at a time
+const PH_POST = [["result", "Result"], ["room", "Locker room"]];
+function postPhone(left, right){
+  const sub = subPick("post", PH_POST);
+  const seg = '<div class="crSeg crSub">' + PH_POST.map(([k, n]) => '<button type="button" data-cr="psub" data-k="' + k + '" class="' + (sub === k ? "on" : "") + '">' + n + '</button>').join("") + '</div>';
+  return '<div class="crStack">' + seg + (sub === "room" ? right : '<div class="crPhTwo">' + left + '</div>') + '</div>';
+}
+const PH_ROSTER = [["stars", "Stars"], ["deals", "Contracts"], ["you", "You"]];
+function rosterPhone(){
+  const t = myTeam(), sub = subPick("roster", PH_ROSTER), q = car.qb.s;
+  const order = OFF_POS.concat(DEF_POS), rs = roster(t).sort((a, b) => order.indexOf(a.pos) - order.indexOf(b.pos));
+  let body;
+  if (sub === "you") body = panel("You · #" + car.qb.num + " QB · this season", '<div class="crStatRow">' + [["G", q.g], ["Cmp/Att", q.comp + "/" + q.att], ["Yds", q.yds], ["TD", q.td], ["Int", q.int], ["Rtg", passerRating(q).toFixed(1)], ["Rush", q.ry], ["Rush TD", q.rtd]].map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' +
+    '<div class="crRow end">' + crBtn("Full card", "pcard", ' data-k="me"') + '</div>');
+  else if (!rs.length) body = panel("Stars", '<p class="crDim">No stars</p>');
+  else if (sub === "deals") body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>Name</th><th>Pos</th><th>Age</th><th>Yrs</th><th>Trait</th><th>Mood</th></tr></thead><tbody>' +
+    rs.map(p => '<tr><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td>' + TRAIT_INFO[p.tr][0] + '</td><td>' + face(p.mo) + '</td></tr>').join("") + '</tbody></table>');
+  else body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th></th></tr></thead><tbody>' +
+    rs.map(p => '<tr><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Out" : p.inj + " wk") + '</span>' : '') + '</td></tr>').join("") + '</tbody></table>' +
+    '<p class="crDim crPhHint">Tap a name for his full card</p>');
+  return '<div class="crStack">' + subSeg("roster", PH_ROSTER) + body + '</div>';
+}
+const PH_LEAGUE = [["standings", "Standings"], ["playoffs", "Playoffs"], ["leaders", "Leaders"], ["teams", "Teams"]];
+let crConf = -1, crLeadCat = 0;
+function leaguePhone(){
+  const Lg = car.L, me = myTeam(), sub = subPick("standings", PH_LEAGUE);
+  if (crConf < 0) crConf = Lg.tm[me].cf;
+  const confSeg = '<div class="crSeg crSub2">' + [0, 1].map(cf => '<button type="button" data-cr="conf" data-i="' + cf + '" class="' + (crConf === cf ? "on" : "") + '">' + CONF_NAMES[cf] + '</button>').join("") + '</div>';
+  let body;
+  if (sub === "playoffs") body = Lg.po ? fillPanel("Bracket", bracketBody(), "br") : confSeg + panel(CONF_NAMES[crConf], playoffPicture(crConf));
+  else if (sub === "leaders"){
+    const L0 = leaders(), cat = Math.min(crLeadCat, L0.length - 1);
+    const short = ["Pass yds", "Pass TD", "Scrimmage", "TDs", "Sacks", "INTs"];
+    const seg = '<div class="crSeg crSub2">' + L0.map(([title], i) => '<button type="button" data-cr="lcat" data-i="' + i + '" class="' + (cat === i ? "on" : "") + '">' + (short[i] || title) + '</button>').join("") + '</div>';
+    body = seg + leadersHtml(cat);
+  } else if (sub === "teams") body = teamsListPhone();
+  else body = confSeg + '<div class="crPhGrid">' + [0, 1, 2, 3].map(dv => panel(DIV_NAMES[dv], '<table class="crT tight"><thead><tr><th></th><th>W</th><th>L</th></tr></thead><tbody>' +
+    divStandings(crConf, dv).map(t => { const r = teamRecord(t); return '<tr class="' + (t === me ? "me" : "") + '"><td>' + chip(t, true) + ' ' + esc(cityOf(t)) + '</td><td>' + r.w + '</td><td>' + r.l + '</td></tr>'; }).join("") + '</tbody></table>')).join("") + '</div>';
+  return '<div class="crStack">' + subSeg("standings", PH_LEAGUE) + body + '</div>';
+}
+function teamRatingsAll(){
+  const R = car.L.tm.map(T => ({t:T.i, off:Math.round(teamRating(T.i, "off")), def:Math.round(teamRating(T.i, "def"))}));
+  R.forEach(x => { x.ovr = Math.round((x.off + x.def) / 2); });
+  return R;
+}
+function teamsListPhone(){
+  const me = myTeam(), R = teamRatingsAll().sort((a, b) => b.ovr - a.ovr);
+  return panel("All teams · tap one", '<table class="crT tight crTeams"><thead><tr><th>Team</th><th>Rec</th><th>Off</th><th>Def</th><th>Ovr</th></tr></thead><tbody>' + R.map(x => {
+    const r = teamRecord(x.t);
+    return '<tr class="crPick' + (x.t === me ? " me" : "") + '" data-cr="lteam" data-i="' + x.t + '"><td>' + chip(x.t, true) + ' ' + esc(cityOf(x.t)) + '</td><td>' + r.w + '-' + r.l + '</td><td>' + x.off + '</td><td>' + x.def + '</td><td><b>' + x.ovr + '</b></td></tr>';
+  }).join("") + '</tbody></table>');
+}
+// A team's card in a pop up: ratings with league rank, then its stars
+function teamCardHtml(t){
+  const me = myTeam(), R = teamRatingsAll(), n = R.length, x = R[t], r = teamRecord(t), qb = t === me ? null : teamQB(t);
+  const rank = (k, v) => 1 + R.filter(y => y[k] > v).length;
+  const tiles = [["Offense", x.off, rank("off", x.off)], ["Defense", x.def, rank("def", x.def)], ["Overall", x.ovr, rank("ovr", x.ovr)]]
+    .map(([k, v, rk]) => '<div><span>' + k + '</span><b>' + v + '</b><em>' + rk + ordSuffix(rk) + ' of ' + n + '</em></div>').join("");
+  return '<div class="crTeamHead">' + chip(t) + '<div><b>' + esc(cityOf(t)) + '</b><span>' + r.w + 'W ' + r.l + 'L' + (t === me ? ' · your team' : qb ? ' · QB ' + esc(qb.n) : ' · generic QB') + '</span></div>' +
+    '<span class="crTeamX">' + crBtn("Close", "closemodal", "", "sm") + '</span></div>' +
+    '<div class="crStatRow crTeamRt">' + tiles + '</div>' + rosterTable(t, true);
+}
+const PH_FRONT = [["trades", "Trades"], ["fa", "Free agents"], ["picks", "Picks"]];
+function frontPhone(){
+  const sub = subPick("front", PH_FRONT);
+  return '<div class="crStack">' + subSeg("front", PH_FRONT) + frontHtml(sub) + '</div>';
+}
+const PH_CAREER = [["me", "Overview"], ["seasons", "Seasons"]];
+function careerPhone(){
+  const sub = subPick("career", PH_CAREER);
+  return '<div class="crStack">' + subSeg("career", PH_CAREER) + careerTabHtml(sub) + '</div>';
+}
 
 
 // ---------- Your league: the 32 teams every mode picks from, editable in Settings ----------
