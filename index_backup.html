@@ -1120,6 +1120,18 @@ body.easyThrow [data-hard]{display:none}
 .crCols.fr .crT{width:100%}
 .crCols.fr .crT td.nm{width:40%;max-width:0}
 .crCols.fr .crT td.nm .crName{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+/* Offseason on phones: the Next button stays in reach, and the draft shows one thing at a time */
+.crOffBar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.crOffBar .crB{padding:3px 14px;font-size:18px}
+.crOffBar .crSteps{flex-wrap:nowrap}
+.crDraftLine{flex:none;font-weight:800;font-size:17px;color:#cfe0f5}
+.crDraftLine.on b{color:#4fd38a}
+#pCareer.crPhone .crStack{gap:10px}
+/* QB1 Bowl champions scene: a fixed 16:9 pixel screen, buttons tuck away for a clean screenshot */
+.crChampFx{position:fixed;inset:0;z-index:70;background:#05080d;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.crChampFx canvas{width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges}
+.crChampBtns{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;gap:10px;transition:opacity .25s}
+.crChampFx.clean .crChampBtns{opacity:0;pointer-events:none}
 </style>
 </head>
 <body class="onhome">
@@ -7948,7 +7960,7 @@ function crPostGame(g, my, them, F){
   if (press && asked.k.includes(press)) press = null;
   if (press) asked.k.push(press);
   if (!F.sim) creditTeamGame(opp, them, sacks, G.int);
-  return {my, them, opp, win, home:g.h === me, label:weekLabel(), line, rate, ry:G.ry, rtd:G.rtd, sacks, sim:!!F.sim,
+  return {my, them, opp, win, champ:po && Lg.po.round === 4 && win, home:g.h === me, label:weekLabel(), line, rate, ry:G.ry, rtd:G.rtd, sacks, sim:!!F.sim,
     clout:cloutLines, cloutNow:car.qb.clout, morale:moraleRows, grow:growRows, inj:injRows, notes, press:press ? {k:press, done:false} : null, scores:null, seen:false};
 }
 // How well a star played this game: 0 quiet, 1 good, 2 great. The bar rises with his star rating
@@ -9063,14 +9075,16 @@ function renderCareer(){
   else if (crView === "history") h = historyHtml();
   else if (!car) h = introHtml();
   else if (crView === "draftday") h = draftDayHtml();
-  else if (car.post && !car.post.seen) h = postHtml();
+  else if (car.post && !car.post.seen) h = car.post.champ && !car.post.champSeen ? champHtml() : postHtml();
   else h = hubHtml();
   // Keep the scroll position when a button re-draws the same screen (phones scroll the middle of the screen)
-  const pm = el.querySelector(".crMain"), key = crView + "|" + crTab + "|" + crLeagueView + "|" + (crSub[crTab] || "") + "|" + (crSub.post || "") + "|" + crConf + "|" + crLeadCat + "|" + (car && car.L && car.L.off ? car.L.off.step : "");
+  const pm = el.querySelector(".crMain"), key = crView + "|" + crTab + "|" + crLeagueView + "|" + (crSub[crTab] || "") + "|" + (crSub.post || "") + "|" + (crSub.draft || "") + "|" + crConf + "|" + crLeadCat + "|" + (car && car.L && car.L.off ? car.L.off.step : "");
   const keep = pm && renderCareer.key === key && !renderCareer.top ? pm.scrollTop : 0;
   renderCareer.key = key; renderCareer.top = false;
-  el.innerHTML = '<div class="cr">' + h + (crMsg ? '<div class="crToast" role="status">' + esc(crMsg) + '</div>' : '') + '</div>';
+  // The champions scene fills the screen on its own, outside the scaled career layout
+  el.innerHTML = h.startsWith('<div class="crChampFx"') ? h : '<div class="cr">' + h + (crMsg ? '<div class="crToast" role="status">' + esc(crMsg) + '</div>' : '') + '</div>';
   if (keep){ const nm = el.querySelector(".crMain"); if (nm) nm.scrollTop = keep; }
+  if ($("crChampCv")) champStart(); else champStop();
   // Celebrate once per offseason when the awards screen first shows
   if (car && car.L.off && car.L.off.step === "awards" && crTab === "week" && crView === "hub" && !car.L.off.fx){
     const a = car.L.off.aw;
@@ -9535,6 +9549,23 @@ function offseasonHtml(){
         : '<div class="crClock"><div><span class="crDim">Round ' + rnd + ' · Pick #' + (off.pick + 1) + '</span><b>' + (key ? chip(car.L.picks[key], true) + ' ' + esc(cityOf(car.L.picks[key])) : '') + ' on the clock</b><em>' +
           (nextMine >= 0 ? 'Your next pick: #' + (nextMine + 1) : 'No more picks for you this year') + ' · Stars ' + mine + ' / 6</em></div>' +
           (off.pick === 0 ? '<div class="crSteer"><div><b>Trade up ' + ICON.bolt + D.up + '</b><span>Move up 8 spots, give up your 2nd rounder</span></div>' + crBtn("Trade up", "tradeup", off.tradedUp || !myPicks().some(k => k.startsWith("1:") && curPick(k)) ? " disabled" : "", "sm") + '</div>' : '') + '</div>';
+      if (crIsPhone()){
+        // Phones: one short status line, then the class, your pick options, or the board, one at a time
+        const opts = [["class", "Draft class"], ["pick", onClock ? "Your pick" : "The draft"], ["board", "Board"]];
+        if (!opts.some(o => o[0] === crSub.draft)) crSub.draft = "class";
+        const seg = '<div class="crSeg crSub">' + opts.map(([k, n]) => '<button type="button" data-cr="dsub" data-k="' + k + '" class="' + (crSub.draft === k ? "on" : "") + '">' + n + '</button>').join("") + '</div>';
+        const status = '<div class="crDraftLine' + (onClock ? " on" : "") + '">Pick #' + (off.pick + 1) + ' · ' +
+          (onClock ? '<b>You’re on the clock</b>' : (key ? esc(car.L.tm[car.L.picks[key]].ab) + ' picking' : '') + (nextMine >= 0 ? ' · yours #' + (nextMine + 1) : '')) + '</div>';
+        let sb;
+        if (crSub.draft === "pick") sb = panel(onClock ? "Your pick" : "The draft", clock, "slim" + (onClock ? " hl" : ""));
+        else if (crSub.draft === "board") sb = panel("Board", off.log.length ? '<table class="crT tight"><tbody>' + off.log.slice().reverse().map(r => '<tr class="' + (r.t === me ? "me" : "") + '"><td>#' + r.no + '</td><td>' + chip(r.t, true) + '</td><td class="nm">' + esc(r.n) + '</td><td>' + r.pos + '</td></tr>').join("") + '</tbody></table>' : '<p class="crDim">No picks yet</p>');
+        else sb = panel("Tap a name for ratings", '<table class="crT tight crPhT"><thead><tr><th>Name</th><th>Pos</th><th>Now</th><th>Ceiling</th><th></th></tr></thead><tbody>' +
+          cls.map(c => '<tr><td class="nm">' + nm(c) + '</td><td><span class="crPos ' + (isOffPos(c.pos) ? "off" : "def") + '">' + c.pos + '</span></td><td>' + stars(draftStars(c), isOffPos(c.pos) ? "off" : "def") + '</td><td>' +
+            (c.sc ? stars(draftPot(c), "pot") : crBtn("Scout " + ICON.bolt + D.scout, "scout", ' data-i="' + c.c + '"' + (car.qb.clout < D.scout ? " disabled" : ""), "sm")) + '</td><td>' +
+            (c.pos === "QB" ? '<span class="crDim">CPU only</span>' : onClock ? crBtn("Draft " + ICON.bolt + D.pick, "dpick", ' data-i="' + c.c + '"' + (car.qb.clout < D.pick ? " disabled" : ""), "sm") : '') + '</td></tr>').join("") + '</tbody></table>');
+        next = onClock ? "GM picks" : nextMine >= 0 ? "Sim to #" + (nextMine + 1) : "Finish draft";
+        return '<div class="crStack">' + '<div class="crOffBar">' + steps + goBtn(next, "next") + '</div>' + '<div class="crOffBar">' + seg + status + '</div>' + sb + '</div>';
+      }
       body = '<div class="crStack">' + panel(onClock ? "Your pick" : "The draft", clock, "slim" + (onClock ? " hl" : "")) +
         '<div class="crCols dr"><div class="crCol">' + fillPanel("Draft class", '<table class="crT tight"><thead><tr><th>Name</th><th>Pos</th><th>Now</th><th>Ceiling</th><th>Ratings</th><th></th></tr></thead><tbody>' +
           cls.map(c => '<tr><td class="nm">' + nm(c) + '</td><td><span class="crPos ' + (isOffPos(c.pos) ? "off" : "def") + '">' + c.pos + '</span></td><td>' + stars(draftStars(c), isOffPos(c.pos) ? "off" : "def") + '</td><td>' +
@@ -9559,6 +9590,8 @@ function offseasonHtml(){
         '<p class="crNote">Anyone you don’t sign goes to CPU teams when the season starts. Trades are open in the Office.</p>', "wide") + '</div>';
     next = "Start " + (car.L.year + 1);
   }
+  // Phones: the steps and the Next button share one bar at the top, so the content gets the whole screen
+  if (crIsPhone()) return '<div class="crStack">' + '<div class="crOffBar">' + steps + goBtn(next, "next", nextOk ? "" : " disabled") + '</div>' + body + '</div>';
   return '<div class="crStack">' + steps + body + '<div class="crRow end">' + goBtn(next, "next", nextOk ? "" : " disabled") + '</div></div>';
 }
 // ---------- Summary and history ----------
@@ -9590,7 +9623,7 @@ function frExitToCareer(){
 }
 function crClick(e){
   // Buttons, plus table rows that pick a team in the Teams view
-  const b = e.target.closest("button") || e.target.closest("tr[data-cr], .crTap[data-cr]");
+  const b = e.target.closest("button") || e.target.closest("tr[data-cr], .crTap[data-cr], .crChampFx[data-cr]");
   if (!b || b.disabled) return;
   if (b.dataset.opt && car){ car.opts[b.dataset.opt] = parseV(b.dataset.v); normOpts(car.opts); carSave(); renderCareer(); return; }
   const a = b.dataset.cr, i = b.dataset.i !== undefined ? +b.dataset.i : null;
@@ -9650,6 +9683,9 @@ function crClick(e){
   else if (a === "tip"){ crTip = b.dataset.k; crModal = "tip"; }
   else if (a === "tcard"){ crTeamPick = i; crModal = "team"; }
   else if (a === "psub") crSub.post = b.dataset.k;
+  else if (a === "champdone"){ car.post.champSeen = true; carSave(); }
+  else if (a === "champhide" || a === "champtap"){ const fx = document.querySelector(".crChampFx"); if (fx) fx.classList.toggle("clean", a === "champhide" ? true : !fx.classList.contains("clean")); return; }
+  else if (a === "dsub") crSub.draft = b.dataset.k;
   else if (a === "conf") crConf = i;
   else if (a === "lcat") crLeadCat = i;
   else if (a === "tradecancel"){ crTradeAsk = null; crModal = null; }
@@ -9805,6 +9841,135 @@ function tipText(k){
   if (k.startsWith("at:")){ const a = k.slice(3); return [ATTR_NAMES[a] || a, (ATTR_NAMES[a] || a) + " rating, from 1 to 10. Morale can push it up or down a point, and so can being Confident."]; }
   return ["", ""];
 }
+// ---------- QB1 Bowl champions: a pixel art scene with fireworks, made to be screenshotted ----------
+// Drawn at 256 x 144 and blown up with hard pixel edges, like an old console screen
+const PX5 = {
+  A:"01110100011000111111100011000110001", B:"11110100011000111110100011000111110", C:"01110100011000010000100001000101110",
+  D:"11110100011000110001100011000111110", E:"11111100001000011110100001000011111", F:"11111100001000011110100001000010000",
+  G:"01110100011000010111100011000101111", H:"10001100011000111111100011000110001", I:"01110001000010000100001000010001110",
+  J:"00111000100001000010000101001001100", K:"10001100101010011000101001001010001", L:"10000100001000010000100001000011111",
+  M:"10001110111010110101100011000110001", N:"10001110011010110011100011000110001", O:"01110100011000110001100011000101110",
+  P:"11110100011000111110100001000010000", Q:"01110100011000110001101011001001101", R:"11110100011000111110101001001010001",
+  S:"01111100001000001110000010000111110", T:"11111001000010000100001000010000100", U:"10001100011000110001100011000101110",
+  V:"10001100011000110001100010101000100", W:"10001100011000110101101011010101010", X:"10001100010101000100010101000110001",
+  Y:"10001100010101000100001000010000100", Z:"11111000010001000100010001000011111",
+  "0":"01110100011001110101110011000101110", "1":"00100011000010000100001000010001110", "2":"01110100010000100010001000100011111",
+  "3":"11110000010000101110000010000111110", "4":"00010001100101010010111110001000010", "5":"11111100001111000001000011000101110",
+  "6":"00110010001000011110100011000101110", "7":"11111000010001000100010000100001000", "8":"01110100011000101110100011000101110",
+  "9":"01110100011000101111000010001001100", "!":"00100001000010000100001000000000100", "-":"00000000000000011111000000000000000",
+  "#":"01010010101111101010111110101001010", ".":"00000000000000000000000000110001100", "'":"00100001000100000000000000000000000",
+  "&":"01100100101010001000101011001001101", " ":"00000000000000000000000000000000000"
+};
+const PX3 = {"0":"111101101101111","1":"010110010010111","2":"111001111100111","3":"111001111001111","4":"101101111001001","5":"111100111001111","6":"111100111101111","7":"111001010010010","8":"111101111101111","9":"111101111001111"};
+function champText(g, txt, x, y, sc, col, shadow){
+  const t = String(txt).toUpperCase();
+  const w = t.length * 6 * sc - sc;
+  if (x === null) x = Math.round((256 - w) / 2);
+  const draw = (c, ox, oy) => {
+    g.fillStyle = c;
+    [...t].forEach((ch, i) => {
+      const gl = PX5[ch] || PX5[" "];
+      for (let r = 0; r < 7; r++) for (let k = 0; k < 5; k++) if (gl[r * 5 + k] === "1") g.fillRect(x + (i * 6 + k) * sc + ox, y + r * sc + oy, sc, sc);
+    });
+  };
+  if (shadow) draw(shadow, sc, sc);
+  draw(col, 0, 0);
+}
+// A player from behind, arms up, in his team's colors with his number on his back
+const CH_PLAYER = ["ss..........ss","jj...oooo...jj","jj..ohhhho..jj","jj.ohhtthho.jj","jj.ohhtthho.jj","jj.ohhhhhho.jj",".jj..oooo..jj.",".jj..ssss..jj.",".jjjjjjjjjjjj.",".jjjjjjjjjjjj.","..jjjjjjjjjj..","..jjjjjjjjjj..","..jjjjjjjjjj..","..jjjjjjjjjj..","..jjjjjjjjjj..","..pppppppppp..","..pppp..pppp..","..pppp..pppp..","..kkkk..kkkk..","..bbbb..bbbb.."];
+const CH_TROPHY = ["ggggggggg","gyggggggg","g.ggggg.g","g.ggygg.g",".ggggggg.","..ggggg..","...ggg...","....g....","....g....","...ggg...","..ggggg..","..ddddd.."];
+// A helmet stripe down the middle, in the team's second color
+const CH_PLAYER_S = CH_PLAYER.map((row, r) => r >= 1 && r <= 5 ? row.slice(0, 6) + "tt" + row.slice(8) : row);
+function champSprite(g, map, x, y, pal, sc){
+  const h = map.length, w = map[0].length, on = (r, c) => r >= 0 && r < h && c >= 0 && c < w && map[r][c] !== ".";
+  // a dark outline first, the way old sprites were drawn
+  g.fillStyle = "#0a0f16";
+  for (let r = -1; r <= h; r++) for (let c = -1; c <= w; c++) if (!on(r, c) && (on(r - 1, c) || on(r + 1, c) || on(r, c - 1) || on(r, c + 1))) g.fillRect(x + c * sc, y + r * sc, sc, sc);
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++){ const k = map[r][c]; if (k === ".") continue; g.fillStyle = pal[k] || "#f0f0f0"; g.fillRect(x + c * sc, y + r * sc, sc, sc); }
+}
+function champBackdrop(T, opp){
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 144;
+  const g = cv.getContext("2d"), P = hexStr(T.p), S = hexStr(T.s);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // Night sky in three flat bands
+  [["#070d18", 0, 16], ["#0b1526", 16, 16], ["#0f1d33", 32, 14]].forEach(([c, y, h]) => { g.fillStyle = c; g.fillRect(0, y, 256, h); });
+  // Light towers
+  [[4, 46], [237, 46]].forEach(([lx, ly]) => { g.fillStyle = "#3a4656"; g.fillRect(lx + 6, 32, 2, 14); for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++){ g.fillStyle = (r + c) % 2 ? "#fff6c8" : "#ffe27a"; g.fillRect(lx + c * 3, 24 + r * 3, 2, 2); } });
+  // The crowd: rows of fans in your colors, everyone else in the dark
+  for (let y = 46; y < 84; y++){
+    g.fillStyle = y % 4 === 0 ? "#141c28" : "#1a2433"; g.fillRect(0, y, 256, 1);
+    for (let x = (y % 2); x < 256; x += 2){
+      const r = rnd();
+      if (r < 0.5) continue;
+      g.fillStyle = r < 0.64 ? P : r < 0.74 ? S : r < 0.8 ? "#f0f0f0" : r < 0.9 ? ["#e0b48c", "#a8714a", "#6b4428", "#f1c9a5"][Math.floor(rnd() * 4)] : "#30394a";
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  g.fillStyle = "#0d1219"; g.fillRect(0, 82, 256, 2);
+  // The field, with yard lines running toward the far end zone
+  for (let y = 84; y < 144; y++){ g.fillStyle = Math.floor((y - 84) / 6) % 2 ? "#2c7a33" : "#33883a"; g.fillRect(0, y, 256, 1); }
+  g.fillStyle = "#e9f1ea"; g.fillRect(0, 84, 256, 1);
+  for (let k = -6; k <= 6; k++) for (let y = 85; y < 144; y += 1){ const x = Math.round(128 + k * (14 + (y - 84) * 0.9)); if (x >= 0 && x < 256 && y % 2) { g.fillStyle = "rgba(233,241,234,.55)"; g.fillRect(x, y, 1, 1); } }
+  return cv;
+}
+let champAnim = null;
+function champHtml(){
+  return '<div class="crChampFx" data-cr="champtap"><canvas id="crChampCv" width="256" height="144"></canvas>' +
+    '<div class="crChampBtns">' + crBtn("Hide buttons", "champhide", "", "sm") + goBtn("Continue", "champdone") + '</div></div>';
+}
+function champStart(){
+  const cv = $("crChampCv"); if (!cv) return;
+  if (champAnim) cancelAnimationFrame(champAnim.raf);
+  const g = cv.getContext("2d"), me = myTeam(), T = car.L.tm[me], p = car.post, O = car.L.tm[p.opp];
+  const P = hexStr(T.p), S = hexStr(T.s), num = makeTeam({name:T.ab, p:T.p, s:T.s}).number;
+  const back = champBackdrop(T, O);
+  const skins = ["#e0b48c", "#a8714a", "#6b4428"];
+  const nums = [String(car.qb.num)].concat(myStars().slice(0, 2).map(x => String(x.num)));
+  while (nums.length < 3) nums.push(String(10 + nums.length * 7));
+  const parts = []; let t = 0, next = 0;
+  const cols = [P, S, "#f2b33d", "#ffffff", "#ff6b6b", "#63c7ff"];
+  const burst = () => {
+    const x = 24 + Math.random() * 208, y = 8 + Math.random() * 34, c1 = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)];
+    for (let i = 0; i < 44; i++){ const a = i / 44 * Math.PI * 2, v = 26 + Math.random() * 20; parts.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:1 + Math.random() * 0.4, c:i % 2 ? c1 : c2}); }
+  };
+  const frame = now => {
+    const dt = champAnim.last ? Math.min(0.05, (now - champAnim.last) / 1000) : 0.016; champAnim.last = now; t += dt;
+    if (t >= next){ burst(); if (Math.random() < 0.4) burst(); next = t + 0.3 + Math.random() * 0.4; }
+    g.drawImage(back, 0, 0);
+    // Fireworks behind the crowd line, in chunky pixels with a trail
+    for (let i = parts.length - 1; i >= 0; i--){
+      const q = parts[i]; q.vy += 18 * dt; q.vx *= 0.985; q.vy *= 0.985; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt * 0.8;
+      if (q.life <= 0 || q.y > 82){ parts.splice(i, 1); continue; }
+      g.globalAlpha = Math.min(1, q.life); g.fillStyle = q.c; g.fillRect(Math.round(q.x), Math.round(q.y), 2, 2);
+      g.globalAlpha = Math.min(1, q.life) * 0.4; g.fillRect(Math.round(q.x - q.vx * 0.04), Math.round(q.y - q.vy * 0.04), 1, 1);
+      g.globalAlpha = 1;
+    }
+    // Camera flashes in the stands
+    g.fillStyle = "#ffffff";
+    for (let k = 0; k < 3; k++) if (Math.random() < 0.5) g.fillRect(Math.floor(Math.random() * 256), 46 + Math.floor(Math.random() * 36), 1, 1);
+    // The team celebrating, the middle one lifting the trophy; arms pump a little
+    const bob = i => Math.round(Math.sin(t * 6 + i * 1.7) * 1.5);
+    [[-44, 1], [-14, 0], [16, 2]].forEach(([dx, si], i) => {
+      const x = 128 + dx, y = 98 + bob(i) + (i === 1 ? -5 : 0);
+      champSprite(g, CH_PLAYER_S, x, y, {s:skins[si], j:P, h:P, t:S, o:shade(P, 0.55), p:"#eef1f4", k:P, b:"#1b1b1b"}, 2);
+      const digits = [...nums[i]].slice(0, 2), w = digits.length * 8 - 2, nx = x + Math.round((28 - w) / 2);
+      g.fillStyle = num;
+      digits.forEach((d, k) => { const gl = PX3[d]; for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (gl[r * 3 + c] === "1") g.fillRect(nx + k * 8 + c * 2, y + 18 + r * 2, 2, 2); });
+      if (i === 1) champSprite(g, CH_TROPHY, x + 5, y - 24, {g:"#f2b33d", y:"#fff1b0", d:"#8a5a12"}, 2);
+    });
+    // Words, with a hard shadow
+    champText(g, BOWL_NAME + " champions!", null, 5, 2, "#f2b33d", "#3a2206");
+    champText(g, car.L.year + " " + cityOf(me), null, 24, 1, "#ffffff", "#0a0f16");
+    champText(g, T.ab + " " + p.my + " - " + p.them + " " + O.ab, null, 34, 1, "#ffe27a", "#0a0f16");
+    champText(g, "#" + car.qb.num + " " + car.qb.name, 4, 136, 1, "#ffffff", "#0a0f16");
+    champAnim.raf = requestAnimationFrame(frame);
+  };
+  champAnim = {raf:requestAnimationFrame(frame), last:0};
+  try { sfxJingle("win"); setTimeout(() => sfxJingle("level"), 1400); } catch (e) {}
+}
+function champStop(){ if (champAnim){ cancelAnimationFrame(champAnim.raf); champAnim = null; } }
+
+function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = v => Math.round(v * k); return "rgb(" + f(n >> 16 & 255) + "," + f(n >> 8 & 255) + "," + f(n & 255) + ")"; }
 
 
 // ---------- Your league: the 32 teams every mode picks from, editable in Settings ----------
@@ -11455,9 +11620,24 @@ function defPresnap(dt){
       d.v = dt > 0 ? st / dt : 0;
     } else d.v = 0;
     d.h = 0;
-    placeRig(d.rig, d);
-    animate(d, dt, false);
   });
+  // Nobody walks through a teammate: keep a body's width between everyone on defense, linemen included
+  const all = defs.filter(d => d.mode === "idle");
+  for (let pass = 0; pass < 2; pass++){
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++){
+      const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, dd = Math.hypot(dx, dz), need = 1.15;
+      if (dd >= need) continue;
+      const ux = dd > 1e-4 ? dx / dd : (i % 2 ? 1 : -1), uz = dd > 1e-4 ? dz / dd : 0, push = (need - dd) / 2;
+      // Linemen hold their spots on the line; the moving player steps around them
+      const wa = a.isDL ? 0 : (b.isDL ? 1 : 0.5), wb = 1 - wa;
+      a.x -= ux * push * 2 * wa; a.z -= uz * push * 2 * wa;
+      b.x += ux * push * 2 * wb; b.z += uz * push * 2 * wb;
+      // and never across the line of scrimmage
+      a.z = Math.min(a.z, los - 0.9); b.z = Math.min(b.z, los - 0.9);
+    }
+  }
+  back7.forEach(d => { if (d.mode !== "idle" || (motion && motion.d === d)) return; placeRig(d.rig, d); animate(d, dt, false); });
+  dl.forEach(d => { if (d.mode === "idle") placeRig(d.rig, d); });
 }
 // Snap: what each defender does first
 function defSnapMode(d){
