@@ -523,7 +523,7 @@ body.touch .tutCard .controls{display:none}
   .home{height:100%;min-height:0;box-sizing:border-box}
   #ovCard{max-height:100%;box-sizing:border-box;padding:14px 20px}
   #playMenu{padding:var(--mt) var(--mr) var(--mb) var(--ml);box-sizing:border-box}
-  #playMenu .menuCard{max-height:100%;overflow:hidden;padding:10px 16px;border-radius:12px}
+  #playMenu .menuCard{max-height:100%;overflow-x:hidden;overflow-y:auto;padding:10px 16px;border-radius:12px}
   .play svg{height:calc((100dvh - 214px) / 2 - 24px)}
   #breakCard,#tutModal{padding:var(--mt) var(--mr) var(--mb) var(--ml);box-sizing:border-box}
   .breakInner,.tutCard{max-height:100%;overflow-y:auto;box-sizing:border-box;padding:14px 20px}
@@ -658,7 +658,10 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
 
 .menuToggles{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-left:auto}
 .menuTools{align-items:flex-start}
-.menuTools .tabs{flex:1;min-width:0}
+.menuTools .tabs{flex:1 1 300px;min-width:0}
+.menuTools{flex-wrap:wrap;row-gap:0}
+body:not(.easyThrow) [data-easy]{display:none}
+body.easyThrow [data-hard]{display:none}
 /* My Career: full screen, game styled */
 #overlay:has(#pCareer:not([hidden])){padding:0;align-items:stretch;justify-content:stretch;
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 9%),radial-gradient(ellipse at 50% -10%,#1d5590 0%,#0d2a4c 55%,#071628 100%)}
@@ -685,7 +688,7 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
 .crNodeRes{font-size:17px;min-height:0}
 .crMain{flex:1;min-height:0;display:flex;flex-direction:column;gap:20px;padding-top:12px}
 .crMain > *{flex:1 1 auto;min-height:0}
-.crCols{display:grid;grid-template-columns:1fr 1fr;gap:20px;min-height:0;height:100%}
+.crCols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;min-height:0;height:100%}
 .crCols.wk{grid-template-columns:minmax(0,.85fr) minmax(0,1.6fr)}
 .crCols.auto{grid-template-columns:auto 1fr;height:auto;flex:none}
 .crCol,.crStack{display:flex;flex-direction:column;gap:22px;min-height:0;height:100%}
@@ -1104,6 +1107,19 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
 .crPhTwo .crTiles > .wide2{grid-column:1/-1}
 .crPhTwo .crTile .crBigStat{font-size:20px}
 .crTeamX{margin-left:auto}
+/* Tap targets: tiles, traits, rating tags, team chips */
+.crTap{cursor:pointer}
+.crP.crTap:hover{border-color:#f2b33d}
+.crTile.conf{border-color:#4fd38a;box-shadow:0 0 0 2px rgba(79,211,138,.35)}
+.crTraitBtn{background:none;border:none;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;text-transform:inherit;letter-spacing:inherit}
+.crChipBtn{background:none;border:none;padding:0;margin:0;cursor:pointer;display:inline-flex}
+.crTags .crTap:hover{outline:1px solid rgba(255,255,255,.5)}
+/* Panel labels sit on the top border: leave room so the first one is never cut off by the scrolling area */
+#pCareer.crPhone .crMain{padding-top:14px}
+.crCols.fr{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.crCols.fr .crT{width:100%}
+.crCols.fr .crT td.nm{width:40%;max-width:0}
+.crCols.fr .crT td.nm .crName{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 </style>
 </head>
 <body class="onhome">
@@ -1206,13 +1222,13 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
       <div class="controls">
         <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>Move in the pocket</div>
         <div class="keys"><kbd>Mouse</kbd></div><div>Look and aim. The crosshair is where the throw starts</div>
-        <div class="keys"><kbd>Click</kbd></div><div>Hold to build throw power, release to throw</div>
+        <div class="keys"><kbd>Click</kbd></div><div><span data-hard>Hold to build throw power, release to throw</span><span data-easy>Throw to the receiver in your crosshair</span></div>
         <div class="keys"><kbd>Space</kbd></div><div>Snap the ball</div>
         <div class="keys"><kbd>Q</kbd></div><div>Pick a different route before the snap</div>
         <div class="keys"><kbd>Esc</kbd></div><div>Pause, or leave the tutorial from the pause menu</div>
       </div>
-      <p class="hintline">Lead your receiver: aim where he will be, not where he is.</p>
-      <p class="touchOnly hintline">On a touchscreen: drag the field to look and aim, hold Throw for power, the left stick moves (push to the edge to sprint), and II pauses.</p>
+      <p class="hintline"><span data-hard>Lead your receiver: aim where he will be, not where he is.</span><span data-easy>Look at your receiver and throw. The ball meets him in stride.</span></p>
+      <p class="touchOnly hintline">On a touchscreen: drag the field to look and aim, <span data-hard>hold Throw for power</span><span data-easy>tap Throw to throw to the receiver you're looking at</span>, the left stick moves (push to the edge to sprint), and II pauses.</p>
       <label class="tutCoach"><input id="tutCoach" type="checkbox"> Coach me through my first throws in slow motion</label>
       <button id="tutGo" class="goBtn" type="button">Got it</button>
     </div>
@@ -1335,7 +1351,7 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
         <div class="setting"><label for="setFov">Field of view</label><input id="setFov" type="range" min="60" max="100" step="1"><output id="outFov"></output></div>
         <div class="setting"><label for="setInvert">Invert vertical look</label><input id="setInvert" type="checkbox"></div>
         <div class="setting"><label for="setPreview">Show routes before the snap</label><input id="setPreview" type="checkbox"></div>
-        <div class="setting"><label for="setSimple">Simple playbook: 10 easy plays</label><input id="setSimple" type="checkbox"></div>
+        <div class="setting"><label for="setSimple">Accessible Mode</label><input id="setSimple" type="checkbox"></div>
         <div class="setting"><label for="setPresent">Broadcast presentation: replays and TV graphics</label><input id="setPresent" type="checkbox"></div>
         <div class="setting"><label for="setTouch">On screen touch controls</label><select id="setTouch"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></div>
         <div class="setting"><label for="setMusic">Music volume</label><input id="setMusic" type="range" min="0" max="1" step="0.05"><output id="outMusic"></output></div>
@@ -1348,7 +1364,7 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
         <h2>How PlayQB1 works</h2>
         <div class="howText">
           <h3>You are the quarterback</h3>
-          <p>You play every offensive snap in first person. Call a play, read the defense before the snap, then aim with the mouse, hold to set throw power, and let it go. Escape the rush with WASD and shift to sprint.</p>
+          <p>You play every offensive snap in first person. Call a play, read the defense before the snap, then <span data-hard>aim with the mouse, hold to set throw power, and let it go.</span><span data-easy>look at your receiver and click to throw.</span> Escape the rush with WASD and shift to sprint.</p>
           <h3>Your defense plays on the sideline</h3>
           <p>When the other team has the ball, you watch from the sideline. Sim their drive on the tablet one play at a time or all at once.</p>
           <h3>A real defense</h3>
@@ -1438,7 +1454,7 @@ body.replay #lowerThird,body.replay #playMenu,body.replay #coach,body.replay #tc
       </div>
       <div id="pControls" class="pane" hidden>
         <h2>Controls</h2>
-        <p class="touchOnly hintline">Touchscreen: drag the field to look and aim. Hold Throw to build power and let go to throw. The left stick moves you; push it to the edge to sprint. Snap hikes the ball, Plays changes the call, T/O calls timeout, II pauses. After a play, tap Next.</p>
+        <p class="touchOnly hintline">Touchscreen: drag the field to look and aim. <span data-hard>Hold Throw to build power and let go to throw.</span><span data-easy>Tap Throw to throw to the receiver you're looking at.</span> The left stick moves you; push it to the edge to sprint. Snap hikes the ball, Plays changes the call, T/O calls timeout, II pauses. After a play, tap Next.</p>
         <div class="controls">
           <div class="keys"><kbd>Mouse</kbd></div><div>Look and aim</div>
           <div class="keys"><kbd>Hold left click</kbd></div><div>Wind up; release to throw. Longer hold means more velocity</div>
@@ -2931,7 +2947,7 @@ function renderMenu(){
   $("oobBtn").setAttribute("aria-pressed", String(oobMode));
   $("oobBtn").hidden = mode !== "game";
   $("folders").innerHTML = activeFolders().map((f, i) =>
-    '<button type="button" class="tab' + (i === folderIdx ? ' on' : '') + '" data-f="' + i + '">' + f + '</button>').join("");
+    '<button type="button" class="tab' + (i === folderIdx ? ' on' : '') + '" data-f="' + i + '">' + (f === "Simple" ? "Offense" : f) + '</button>').join("");
   const list = folderPlays();
   menuIndex = clamp(menuIndex, 0, list.length - 1);
   $("plays").innerHTML = list.map((pi, j) =>
@@ -3364,11 +3380,12 @@ function nearest(list, x, z, skip){
   });
   return {o:best, d:bd};
 }
-function throwBall(){
+function throwBall(vel){
   const power = CFG.minPower + (CFG.maxPower - CFG.minPower) * charge;
-  const dir = aimDir(loft * Math.PI / 180);
+  const dir = vel ? vel.clone().normalize() : aimDir(loft * Math.PI / 180);
   ball.pos.set(qb.x, CFG.eyeHeight, qb.z).addScaledVector(dir, 0.5);
-  ball.vel.copy(dir).multiplyScalar(power);
+  if (vel){ ball.vel.copy(vel); charge = clamp((vel.length() - CFG.minPower) / (CFG.maxPower - CFG.minPower), 0, 1); }
+  else ball.vel.copy(dir).multiplyScalar(power);
   ball.t = 0;
   ball.active = true;
   ball.catchPt = predictCatch(ball.pos, ball.vel);
@@ -4108,7 +4125,7 @@ function updateHUD(){
   const power = CFG.minPower + (CFG.maxPower - CFG.minPower) * charge;
   $("barFill").style.height = (charging ? charge * 100 : 0) + "%";
   $("meterVal").textContent = charging ? Math.round(power * 2.045) + " mph"
-    : control === "qbrun" ? "Running" : p.type === "pass" && state !== "run" ? (touchOn() ? "Hold Throw" : "Hold click") : "Run play";
+    : control === "qbrun" ? "Running" : p.type === "pass" && state !== "run" ? (easyThrowOn() ? (touchOn() ? "Tap Throw" : "Click") : touchOn() ? "Hold Throw" : "Hold click") : "Run play";
   $("sensVal").textContent = settings.sens.toFixed(1);
   const h = gameEl.clientHeight;
   const offPx = Math.tan(loft * Math.PI / 180) / Math.tan(camera.fov * Math.PI / 360) * (h / 2);
@@ -6561,7 +6578,7 @@ canvas.addEventListener("mousedown", e => {
     return;
   }
   if (state === "presnap"){ showMsg("Snap first", "Press Space to snap the ball", "flag"); return; }
-  if (state === "live" && snapK >= 1 && curPlay().type === "pass"){ charging = true; charge = 0; }
+  if (state === "live" && snapK >= 1 && curPlay().type === "pass"){ if (easyThrowOn()) easyThrow(); else { charging = true; charge = 0; } }
 });
 document.addEventListener("mouseup", e => {
   if (e.button !== 0) return;
@@ -7070,7 +7087,8 @@ const TRAIT_INFO = {
   spotlight:["Spotlight", "Wants big personal numbers"],
   loyal:["Loyal", "Steady, half effect from everything"]
 };
-const LEVELS = [["Rookie", 0, 1.5, 40], ["Starter", 40, 1.2, 60], ["Leader", 120, 1.0, 80], ["Star", 250, 0.75, 90], ["Franchise Icon", 450, 0.5, 100]];
+// Levels: name, résumé needed, how much of any Clout loss sticks, and the Clout cap. Gains are the same at every level
+const LEVELS = [["Rookie", 0, 1.0, 40], ["Starter", 40, 0.9, 60], ["Leader", 120, 0.8, 80], ["Star", 250, 0.7, 90], ["Franchise Icon", 450, 0.6, 100]];
 const FIRST = ["Marcus","Devin","Jalen","Tyler","Andre","Chris","Darius","Trey","Isaiah","Malik","Brandon","Jordan","Caleb","Xavier","Elijah",
   "Cameron","Derek","Terrell","Nick","Javon","Corey","Logan","Mason","Bryce","Quentin","Reggie","Dante","Owen","Wes","Kendall",
   "Luis","Mateo","Tariq","Hunter","Colby","Damon","Garrett","Jace","Keenan","Lamar","Nolan","Omar","Pierce","Rashad","Shane",
@@ -7439,13 +7457,21 @@ function cloutCap(){ return level()[3]; }
 function teamConfident(){ return !!car && !!car.qb && car.qb.team !== undefined && car.qb.clout >= cloutCap(); }
 // Earned and lost Clout swings by career level; spending is always the sticker price
 function addClout(base, why){
-  const mul = level()[2], d = Math.round(base * mul);
+  // A bigger reputation softens losses; gains count the same at every level
+  const mul = base < 0 ? level()[2] : 1, d = Math.round(base * mul);
   if (!d) return 0;
   const before = car.qb.clout;
   car.qb.clout = clamp(car.qb.clout + d, 0, cloutCap());
   const real = car.qb.clout - before;
   if (car.log) car.log.push([why + (real === 0 && d > 0 ? " (at your Clout cap)" : ""), real]);
+  confidentNote(before);
   return real;
+}
+// Maxing out Clout lifts the whole team; say so when it switches on or off
+function confidentNote(before){
+  const cap = cloutCap(), was = before >= cap, now = car.qb.clout >= cap;
+  if (was === now || car.qb.team === undefined) return;
+  crMsg = now ? "Clout maxed: you're Confident, and your whole team plays better" : "Below max Clout: the whole team boost is off";
 }
 // News carries the week it happened so the Last week box only shows last week's items
 function newsKey(){ const Lg = car.L; return Lg.phase === "playoffs" ? 18 + Lg.po.round : Lg.phase === "regular" ? Lg.week : 30; }
@@ -7456,7 +7482,9 @@ function addNews(t, k){
 }
 function spendClout(n){
   if (car.qb.clout < n) return false;
+  const before = car.qb.clout;
   car.qb.clout -= n;
+  confidentNote(before);
   return true;
 }
 function myTeam(){ return car.qb.team; }
@@ -8982,7 +9010,7 @@ function crBtn(label, act, extra, cls){ return '<button type="button" class="crB
 function goBtn(label, act, extra){ return crBtn(label + ' <i class="crArrow"></i>', act, extra, "go"); }
 // A panel that takes the leftover height; its body scrolls inside if it runs long
 function fillPanel(title, body, cls){ return panel(title, '<div class="crFill">' + body + '</div>', "fill" + (cls ? " " + cls : "")); }
-function panel(title, body, cls){ return '<section class="crP' + (cls ? " " + cls : "") + '">' + (title ? '<h3 class="crL">' + title + '</h3>' : '') + body + '</section>'; }
+function panel(title, body, cls, attrs){ return '<section class="crP' + (cls ? " " + cls : "") + '"' + (attrs || '') + '>' + (title ? '<h3 class="crL">' + title + '</h3>' : '') + body + '</section>'; }
 function face(mo){
   const col = mo >= 75 ? "#4fd38a" : mo >= 40 ? "#f4d03f" : mo >= 25 ? "#f39c3d" : "#ff5d5d";
   const mouth = mo >= 75 ? "M7 13.5q5 5 10 0" : mo >= 40 ? "M7.5 14.5q4.5 2.4 9 0" : mo >= 25 ? "M7.5 15h9" : "M7 16.5q5 -4.5 10 0";
@@ -8998,7 +9026,7 @@ function potRange(lo, hi){ return lo === hi ? lo + "★" : lo + " to " + hi + "�
 function attrTags(p, raw){
   return '<span class="crTags">' + POS_ATTRS[p.pos].map(k => {
     const v = raw ? p.a[k] : effAttr(p, k), adj = raw ? 0 : moraleAdj(p);
-    return '<span class="' + (adj > 0 ? "up" : adj < 0 ? "dn" : "") + '">' + ATTR_SHORT[k] + ' <b>' + v + '</b></span>';
+    return '<span class="crTap ' + (adj > 0 ? "up" : adj < 0 ? "dn" : "") + '"' + tapAttr("at:" + k) + '>' + ATTR_SHORT[k] + ' <b>' + v + '</b></span>';
   }).join("") + '</span>';
 }
 function cloutMeter(){
@@ -9130,15 +9158,15 @@ function hubHtml(){
 function divPanel(t){
   const T = car.L.tm[t];
   return panel(CONF_NAMES[T.cf] + " " + DIV_NAMES[T.dv], '<table class="crT"><thead><tr><th></th><th>W</th><th>L</th></tr></thead><tbody>' +
-    divStandings(T.cf, T.dv).map(x => { const r = teamRecord(x); return '<tr class="' + (x === t ? "me" : "") + '"><td>' + esc(cityOf(x)) + '</td><td>' + r.w + '</td><td>' + r.l + '</td></tr>'; }).join("") + '</tbody></table>');
+    divStandings(T.cf, T.dv).map(x => { const r = teamRecord(x); return '<tr class="crPick' + (x === t ? " me" : "") + '" data-cr="tcard" data-i="' + x + '"><td>' + esc(cityOf(x)) + '</td><td>' + r.w + '</td><td>' + r.l + '</td></tr>'; }).join("") + '</tbody></table>');
 }
 function statTiles(t){
   const lv = level(), mo = teamMorale(t);
   return '<div class="crTiles">' +
-    panel("Clout", cloutMeter() + '<div class="crTileFoot"><b>' + car.qb.clout + '</b> / ' + cloutCap() + ' · ' + (teamConfident() ? '<span class="crGood" title="Maxed Clout: your teammates play a notch better and stay happier">Confident</span>' : lv[0]) + '</div>', "crTile wide2") +
-    panel("Morale", '<div class="crBigStat">' + mo + '%' + face(mo) + '</div>', "crTile") +
-    panel("Offense", '<div class="crBigStat">' + stars(rStars(teamRating(t, "off")), "off") + '</div>', "crTile") +
-    panel("Defense", '<div class="crBigStat">' + stars(rStars(teamRating(t, "def")), "def") + '</div>', "crTile") + '</div>';
+    panel(teamConfident() ? "Clout · Confident" : "Clout", cloutMeter() + '<div class="crTileFoot"><b>' + car.qb.clout + '</b> / ' + cloutCap() + ' · ' + (teamConfident() ? '<span class="crGood">Whole team boosted</span>' : lv[0]) + '</div>', "crTile wide2 crTap" + (teamConfident() ? " conf" : ""), tapAttr("clout")) +
+    panel("Morale", '<div class="crBigStat">' + mo + '%' + face(mo) + '</div>', "crTile crTap", tapAttr("morale")) +
+    panel("Offense", '<div class="crBigStat">' + stars(rStars(teamRating(t, "off")), "off") + '</div>', "crTile crTap", tapAttr("off")) +
+    panel("Defense", '<div class="crBigStat">' + stars(rStars(teamRating(t, "def")), "def") + '</div>', "crTile crTap", tapAttr("def")) + '</div>';
 }
 function starList(t){
   const order = OFF_POS.concat(DEF_POS);
@@ -9150,7 +9178,7 @@ function starList(t){
 function matchupPanel(g){
   const me = myTeam(), o = g.h === me ? g.a : g.h, home = g.h === me;
   const neutral = car.L.phase === "playoffs" && car.L.po.round === 4;
-  const side = t => '<div class="crVsSide"><div class="crVsTeam">' + chip(t) + '<span>' + recShort(t).replace(" and ", "W ") + 'L</span></div>' + starList(t) + '</div>';
+  const side = t => '<div class="crVsSide"><div class="crVsTeam">' + chipBtn(t) + '<span>' + recShort(t).replace(" and ", "W ") + 'L</span></div>' + starList(t) + '</div>';
   return panel(car.L.phase === "regular" ? "Week " + car.L.week : weekLabel(),
     '<div class="crFill"><div class="crVs">' + side(me) + '<div class="crVsMid">' + (neutral || home ? "VS" : "AT") + '</div>' + side(o) + '</div></div>' +
     '<div class="crRow end">' + '<button type="button" class="crB icon" data-cr="opts" title="Game settings" aria-label="Game settings">' + ICON.gear + '</button>' +
@@ -9206,7 +9234,7 @@ function modalHtml(post){
     const pr = car.post.press && !car.post.press.done ? PRESS[car.post.press.k] : null;
     if (pr) inner = '<h3 class="crL">Press</h3><p class="crCardText crQuote">“' + pr[0] + '”</p><div class="crRow col">' + pr[1].map((x, i) => crBtn(x[0], "press", ' data-i="' + i + '"')).join("") + '</div>';
   } else if (car && car.cards.length && car.cards[0].k === "intro" && car.L.phase !== "offseason"){
-    const E = EVENTS.intro, rows = [["Clout", "Your pull with the front office. Win and play well to earn it, then spend it on trades, the draft, and free agents."],
+    const E = EVENTS.intro, rows = [["Clout", "Your pull with the front office. Win and play well to earn it, then spend it on trades, the draft, and free agents. Max it out and your whole team plays better."],
       ["Morale", "Each star has a trait that decides what keeps him happy. Happy stars play better; unhappy ones demand trades."],
       ["Each week", "Play the game yourself or sim it. Questions from the locker room and the press move your Clout and morale."],
       ["Playoffs", "Seven teams per conference make it. Win four and you take the " + BOWL_NAME + "."],
@@ -9235,6 +9263,9 @@ function modalHtml(post){
       '<div class="crOfferRow"><div class="crOfferBar"><i style="width:' + pct + '%" class="' + (chk.ok ? "ok" : "") + '"></i></div><span>' + (chk.full ? "Six stars: send one back" : chk.ok ? "Fair deal" : "Add more") + '</span></div>' +
       '<div class="crAssets">' + (assets || '<p class="crDim">Nothing to offer</p>') + '</div>' +
       '<div class="crRow end">' + crBtn("Auto", "tauto", "", "sm") + crBtn("Cancel", "tradecancel") + goBtn(ICON.bolt + cost, "tradego", !chk.ok || car.qb.clout < cost ? " disabled" : "") + '</div>';
+  } else if (crModal === "tip" && crTip){
+    const [tt, tb] = tipText(crTip);
+    inner = '<h3 class="crL">' + tt + '</h3><p class="crCardText">' + tb + '</p><div class="crRow end">' + goBtn("Got it", "closemodal") + '</div>';
   } else if (crModal === "team" && crTeamPick >= 0){
     inner = teamCardHtml(crTeamPick);
   } else if (crModal === "exit"){
@@ -9310,7 +9341,7 @@ function rosterTable(t, compact){
   if (!rs.length) return '<p class="crDim">No stars</p>';
   return '<div class="crScroll"><table class="crT roster"><thead><tr><th></th><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th>Ratings</th>' + (compact ? '' : '<th>Season</th><th>Age</th><th>Yrs</th><th>Trait</th><th>Status</th>') + '</tr></thead><tbody>' +
     rs.map(p => '<tr><td>' + face(p.mo) + '</td><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + (p.rk && p.rk.lo && p.age <= 23 ? ' <span class="crDim">ceiling ' + potRange(p.rk.lo, p.rk.hi) + '</span>' : '') + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + attrTags(p) + '</td>' +
-      (compact ? '' : '<td class="crStatC">' + statLine(p) + '</td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td title="' + TRAIT_INFO[p.tr][1] + '">' + TRAIT_INFO[p.tr][0] + '</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Season" : p.inj + " wk") + '</span>' : '<span class="crGood">OK</span>') + '</td>') + '</tr>').join("") + '</tbody></table></div>';
+      (compact ? '' : '<td class="crStatC">' + statLine(p) + '</td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td>' + traitBtn(p.tr) + '</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Season" : p.inj + " wk") + '</span>' : '<span class="crGood">OK</span>') + '</td>') + '</tr>').join("") + '</tbody></table></div>';
 }
 function rosterHtml(){
   const t = myTeam();
@@ -9331,7 +9362,7 @@ function leadersHtml(only){
   const L0 = leaders().filter((x, i) => only === undefined || i === only);
   return '<div class="crLeaders' + (only === undefined ? '' : ' one') + '">' + L0.map(([title, rows, qb]) => panel(title, rows.length ? '<table class="crT tight"><tbody>' + rows.map(([x, v], k) => {
     const team = qb ? x.t : x.tm, me = qb ? x.you : x.tm === myTeam();
-    return '<tr class="' + (me ? "me" : "") + '"><td class="crDim">' + (k + 1) + '</td><td>' + chip(team, true) + '</td><td class="nm">' + (qb ? (x.you ? '<button type="button" class="crName" data-cr="pcard" data-k="me">' + esc(x.n) + '</button>' : x.id ? pName(P(x.id)) : esc(x.n)) : pName(x)) + (qb ? '' : ' <em class="crPos ' + sideOf(x) + '">' + x.pos + '</em>') + '</td><td class="crLeadV">' + v + '</td></tr>';
+    return '<tr class="' + (me ? "me" : "") + '"><td class="crDim">' + (k + 1) + '</td><td>' + chipBtn(team, true) + '</td><td class="nm">' + (qb ? (x.you ? '<button type="button" class="crName" data-cr="pcard" data-k="me">' + esc(x.n) + '</button>' : x.id ? pName(P(x.id)) : esc(x.n)) : pName(x)) + (qb ? '' : ' <em class="crPos ' + sideOf(x) + '">' + x.pos + '</em>') + '</td><td class="crLeadV">' + v + '</td></tr>';
   }).join("") + '</tbody></table>' : '<p class="crDim">No games yet</p>')).join("") + '</div>';
 }
 function standingsHtml(){
@@ -9363,7 +9394,7 @@ function teamsHtml(){
 function ordSuffix(k){ const t = k % 100; return t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][k % 10] || "th"; }
 function standingsCols(){
   return '<div class="crCols">' + [0, 1].map(cf => fillPanel(CONF_NAMES[cf], '<div class="crDivs">' + [0, 1, 2, 3].map(dv => '<table class="crT tight"><thead><tr><th>' + DIV_NAMES[dv] + '</th><th>W</th><th>L</th><th>PF</th><th>PA</th></tr></thead><tbody>' +
-    divStandings(cf, dv).map(t => { const r = teamRecord(t); return '<tr class="' + (t === myTeam() ? "me" : "") + '" title="' + esc(cityOf(t)) + '"><td>' + chip(t, true) + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + r.pf + '</td><td>' + r.pa + '</td></tr>'; }).join("") + '</tbody></table>').join("") + '</div>' + playoffPicture(cf))).join("") + '</div>';
+    divStandings(cf, dv).map(t => { const r = teamRecord(t); return '<tr class="crPick' + (t === myTeam() ? " me" : "") + '" data-cr="tcard" data-i="' + t + '" title="' + esc(cityOf(t)) + '"><td>' + chip(t, true) + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + r.pf + '</td><td>' + r.pa + '</td></tr>'; }).join("") + '</tbody></table>').join("") + '</div>' + playoffPicture(cf))).join("") + '</div>';
 }
 function scheduleHtml(){
   const me = myTeam(), tiles = [];
@@ -9372,7 +9403,7 @@ function scheduleHtml(){
     const home = g.h === me, o = home ? g.a : g.h;
     let res = "", cls = "";
     if (g.hs !== null){ const a = home ? g.hs : g.as, b = home ? g.as : g.hs; res = (a > b ? "W " : "L ") + score(a, b); cls = a > b ? "won" : "lost"; }
-    return '<div class="crWk ' + cls + '"><span>' + lab + ' <em>' + (home ? "vs" : "at") + '</em></span>' + chip(o, true) + '<b>' + res + '</b></div>';
+    return '<div class="crWk ' + cls + '"><span>' + lab + ' <em>' + (home ? "vs" : "at") + '</em></span>' + chipBtn(o, true) + '<b>' + res + '</b></div>';
   };
   car.L.sched.forEach((wk, i) => tiles.push(tile("Wk " + (i + 1), wk.find(x => x.h === me || x.a === me))));
   if (car.L.po) car.L.po.games.filter(g => g.h === me || g.a === me).forEach(g => tiles.push(tile(["", "WC", "DIV", "CONF", "BOWL"][g.r], g)));
@@ -9402,7 +9433,7 @@ function frontHtml(only){
   if (only === "trades") return trade;
   if (only === "fa") return faPanel;
   if (only === "picks") return pickPanel;
-  return '<div class="crCols"><div class="crCol">' + trade + '</div><div class="crCol">' + faPanel + pickPanel + '</div></div>';
+  return '<div class="crCols fr"><div class="crCol">' + trade + '</div><div class="crCol">' + faPanel + pickPanel + '</div></div>';
 }
 function careerTabHtml(only){
   const q = car.qb, C = q.car, cur = car.L.phase !== "offseason" ? sumSeason(C, q.s) : C;
@@ -9559,7 +9590,7 @@ function frExitToCareer(){
 }
 function crClick(e){
   // Buttons, plus table rows that pick a team in the Teams view
-  const b = e.target.closest("button") || e.target.closest("tr[data-cr]");
+  const b = e.target.closest("button") || e.target.closest("tr[data-cr], .crTap[data-cr]");
   if (!b || b.disabled) return;
   if (b.dataset.opt && car){ car.opts[b.dataset.opt] = parseV(b.dataset.v); normOpts(car.opts); carSave(); renderCareer(); return; }
   const a = b.dataset.cr, i = b.dataset.i !== undefined ? +b.dataset.i : null;
@@ -9589,7 +9620,7 @@ function crClick(e){
   else if (a === "cardshow") crCardHide = false;
   else if (a === "card"){ crAnswerCard(i); crCardHide = false; }
   else if (a === "opts") crModal = "opts";
-  else if (a === "closemodal"){ crModal = null; crCardKey = null; }
+  else if (a === "closemodal"){ crModal = null; crCardKey = null; crTip = null; }
   else if (a === "pcard"){ crModal = "pcard"; crCardKey = b.dataset.k; }
   else if (a === "play"){ crModal = null; crStartGame(); return; }
   else if (a === "sim"){ crSimMyGame(); $("ovCard").scrollTop = 0; }
@@ -9616,6 +9647,8 @@ function crClick(e){
   else if (a === "lview") crLeagueView = b.dataset.k;
   else if (a === "lteam"){ crTeamPick = i; if (crIsPhone()) crModal = "team"; else renderCareer.top = true; }
   else if (a === "sub") crSub[crTab] = b.dataset.k;
+  else if (a === "tip"){ crTip = b.dataset.k; crModal = "tip"; }
+  else if (a === "tcard"){ crTeamPick = i; crModal = "team"; }
   else if (a === "psub") crSub.post = b.dataset.k;
   else if (a === "conf") crConf = i;
   else if (a === "lcat") crLeadCat = i;
@@ -9680,7 +9713,7 @@ function gamePhone(){
     return panel(label, '<div class="crPhGame"><div class="crHero">' + what + '</div></div><div class="crRow end">' + (respond || goBtn(Lg.phase === "regular" ? "Sim week" : "Next round", Lg.phase === "regular" ? "bye" : "simround")) + '</div>', "match");
   }
   const o = g.h === me ? g.a : g.h, home = g.h === me, neutral = Lg.phase === "playoffs" && Lg.po.round === 4;
-  const side = t => '<div class="crPhSide"><div>' + chip(t) + '<b>' + recShort(t).replace(" and ", "W ") + 'L</b></div><span>OFF ' + stars(rStars(teamRating(t, "off")), "off") + ' DEF ' + stars(rStars(teamRating(t, "def")), "def") + '</span></div>';
+  const side = t => '<div class="crPhSide"><div>' + chipBtn(t) + '<b>' + recShort(t).replace(" and ", "W ") + 'L</b></div><span>OFF ' + stars(rStars(teamRating(t, "off")), "off") + ' DEF ' + stars(rStars(teamRating(t, "def")), "def") + '</span></div>';
   return panel(Lg.phase === "regular" ? "Week " + Lg.week : weekLabel(), '<div class="crPhGame">' + side(me) + '<em>' + (neutral || home ? "VS" : "AT") + '</em>' + side(o) + '</div>' +
     '<div class="crRow end"><button type="button" class="crB icon" data-cr="opts" title="Game settings" aria-label="Game settings">' + ICON.gear + '</button>' +
     (respond || crBtn("Sim", "sim") + goBtn("Play", "play")) + '</div>', "match");
@@ -9701,7 +9734,7 @@ function rosterPhone(){
     '<div class="crRow end">' + crBtn("Full card", "pcard", ' data-k="me"') + '</div>');
   else if (!rs.length) body = panel("Stars", '<p class="crDim">No stars</p>');
   else if (sub === "deals") body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>Name</th><th>Pos</th><th>Age</th><th>Yrs</th><th>Trait</th><th>Mood</th></tr></thead><tbody>' +
-    rs.map(p => '<tr><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td>' + TRAIT_INFO[p.tr][0] + '</td><td>' + face(p.mo) + '</td></tr>').join("") + '</tbody></table>');
+    rs.map(p => '<tr><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td>' + traitBtn(p.tr) + '</td><td>' + face(p.mo) + '</td></tr>').join("") + '</tbody></table>');
   else body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th></th></tr></thead><tbody>' +
     rs.map(p => '<tr><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Out" : p.inj + " wk") + '</span>' : '') + '</td></tr>').join("") + '</tbody></table>' +
     '<p class="crDim crPhHint">Tap a name for his full card</p>');
@@ -9722,7 +9755,7 @@ function leaguePhone(){
     body = seg + leadersHtml(cat);
   } else if (sub === "teams") body = teamsListPhone();
   else body = confSeg + '<div class="crPhGrid">' + [0, 1, 2, 3].map(dv => panel(DIV_NAMES[dv], '<table class="crT tight"><thead><tr><th></th><th>W</th><th>L</th></tr></thead><tbody>' +
-    divStandings(crConf, dv).map(t => { const r = teamRecord(t); return '<tr class="' + (t === me ? "me" : "") + '"><td>' + chip(t, true) + ' ' + esc(cityOf(t)) + '</td><td>' + r.w + '</td><td>' + r.l + '</td></tr>'; }).join("") + '</tbody></table>')).join("") + '</div>';
+    divStandings(crConf, dv).map(t => { const r = teamRecord(t); return '<tr class="crPick' + (t === me ? " me" : "") + '" data-cr="tcard" data-i="' + t + '"><td>' + chip(t, true) + ' ' + esc(cityOf(t)) + '</td><td>' + r.w + '</td><td>' + r.l + '</td></tr>'; }).join("") + '</tbody></table>')).join("") + '</div>';
   return '<div class="crStack">' + subSeg("standings", PH_LEAGUE) + body + '</div>';
 }
 function teamRatingsAll(){
@@ -9756,6 +9789,21 @@ const PH_CAREER = [["me", "Overview"], ["seasons", "Seasons"]];
 function careerPhone(){
   const sub = subPick("career", PH_CAREER);
   return '<div class="crStack">' + subSeg("career", PH_CAREER) + careerTabHtml(sub) + '</div>';
+}
+
+// ---------- Little explanations: tap a tile, a trait, a rating tag, or a team ----------
+let crTip = null;
+function tapAttr(k){ return ' data-cr="tip" data-k="' + k + '" role="button" tabindex="0"'; }
+function traitBtn(tr){ return '<button type="button" class="crTraitBtn" data-cr="tip" data-k="tr:' + tr + '">' + TRAIT_INFO[tr][0] + '</button>'; }
+function chipBtn(t, small){ return '<button type="button" class="crChipBtn" data-cr="tcard" data-i="' + t + '" aria-label="' + esc(cityOf(t)) + ' roster">' + chip(t, small) + '</button>'; }
+function tipText(k){
+  const conf = "Max out your Clout and you're Confident: your whole team gets a boost. Every star plays a point better, team ratings go up, morale climbs each week, and your offense plays a step quicker on the field. It lasts until your Clout drops below the max.";
+  if (k === "clout") return ["Clout", "Your pull with the front office. Wins, big games, and how you handle the locker room and the press earn it. Spend it on trades, the draft, and free agents. Losses cost less as your level rises. " + conf];
+  if (k === "morale") return ["Team morale", "How happy your stars are. Happy stars play better; unhappy stars play worse and may ask for a trade. Each star's trait decides what keeps him happy." + (teamConfident() ? " Being Confident lifts everyone's morale every week." : "")];
+  if (k === "off" || k === "def") return [k === "off" ? "Offense" : "Defense", "How strong this side of the ball is, from its stars, their ratings, and their morale. More stars means a better team when you sim and tougher matchups when you play." + (teamConfident() ? " Your Confident boost is included." : "")];
+  if (k.startsWith("tr:")){ const T = TRAIT_INFO[k.slice(3)] || ["Trait", ""]; return [T[0], T[1] + ". His morale moves with this after every game."]; }
+  if (k.startsWith("at:")){ const a = k.slice(3); return [ATTR_NAMES[a] || a, (ATTR_NAMES[a] || a) + " rating, from 1 to 10. Morale can push it up or down a point, and so can being Confident."]; }
+  return ["", ""];
 }
 
 
@@ -10462,7 +10510,7 @@ function tcPress(){
   if (a === "Skip" && !RP.play && state === "dead"){ return; }
   if (a === "Skip") skipIntro();
   else if (a === "Snap" || a === "Motion"){ if (motion){ if (motion.setT >= 0) snap(); } else if (curPlay().motion) startMotion(); else snap(); }
-  else if (a === "Throw"){ charging = true; charge = 0; }
+  else if (a === "Throw"){ if (easyThrowOn()) easyThrow(); else { charging = true; charge = 0; } }
   else if (a === "Next" && state === "dead") resetPlay();
   else if (a === "Next" && state === "sideline") tabletAct(tabletButtonDefs()[0].act);
 }
@@ -10625,6 +10673,78 @@ document.addEventListener("webkitfullscreenchange", () => { fsLabel(); setTimeou
 fsLabel();
 tcApply();
 
+// ---------- Accessible Mode: one tap throws to the receiver you're looking at, in stride ----------
+// Same game, same look: the defense, the pressure, and the catch all play out exactly as usual.
+// Only the throw changes: no holding for power and no aiming the lead. The game picks the power and the lead.
+function easyThrowOn(){ return !!settings.simple; }
+function easyThrowSync(){ document.body.classList.toggle("easyThrow", easyThrowOn()); }
+// Where the ball needs to go: the receiver closest to the center of the screen, met where he will be when it arrives
+function easyTarget(){
+  const cands = off.filter(e => e.mode === "route" || e.mode === "continue" || e.mode === "stopped");
+  if (!cands.length) return null;
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  let best = null, ba = Infinity;
+  cands.forEach(e => {
+    const dx = e.x - qb.x, dz = e.z - qb.z, L = Math.hypot(dx, dz) || 1;
+    const a = Math.acos(clamp((dx * fx + dz * fz) / L, -1, 1));
+    if (a < ba){ ba = a; best = e; }
+  });
+  return best;
+}
+// Launch velocity that lands the ball at chest height on (tx, tz) after T seconds, drag included
+function easyVelocity(tx, tz, T){
+  const g = CFG.gravity, sy = CFG.eyeHeight, hy = 1.3;
+  const v = new THREE.Vector3((tx - qb.x) / T, (hy - sy + 0.5 * g * T * T) / T, (tz - qb.z) / T);
+  const p = new THREE.Vector3(), w = new THREE.Vector3(), h = 1 / 240;
+  for (let k = 0; k < 5; k++){
+    p.set(qb.x, sy, qb.z).addScaledVector(v.clone().normalize(), 0.5);
+    w.copy(v);
+    for (let t = 0; t < T - 1e-9; t += h) stepBall(p, w, h);
+    v.x += (tx - p.x) / T; v.y += (hy - p.y) / T; v.z += (tz - p.z) / T;
+  }
+  return v;
+}
+// Where a receiver will be after T seconds if he keeps running his route: around the breaks, sitting down on curls and hitches
+function easyPredict(e, T){
+  if (e.mode === "stopped") return {x:e.x, z:e.z, moving:false};
+  const s = Math.max(e.v, e.max * 0.85);
+  let left = s * T, x = e.x, z = e.z;
+  const path = [];
+  if (e.mode === "route"){ for (let k = e.i; k < e.pts.length; k++) path.push(e.pts[k]); }
+  const lastDir = () => { const a = path.length > 1 ? path[path.length - 2] : {x:e.x, z:e.z}, b = path[path.length - 1]; const L = Math.hypot(b.x - a.x, b.z - a.z) || 1; return {x:(b.x - a.x) / L, z:(b.z - a.z) / L}; };
+  if (e.mode === "continue") path.push(e.far);
+  else if (e.mode === "route" && e.end === "continue" && path.length){ const d = lastDir(), b = path[path.length - 1]; path.push({x:b.x + d.x * 80, z:b.z + d.z * 80}); }
+  for (const q of path){
+    const L = Math.hypot(q.x - x, q.z - z);
+    if (L >= left){ x += (q.x - x) / L * left; z += (q.z - z) / L * left; return {x, z, moving:true, dx:(q.x - e.x), dz:(q.z - e.z)}; }
+    left -= L; x = q.x; z = q.z;
+  }
+  return {x, z, moving:false};
+}
+function easyThrow(){
+  const e = easyTarget();
+  if (!e){ charge = 0.5; throwBall(); return; }
+  let T = 0.8, tx = e.x, tz = e.z, v = null, P = null;
+  const spot = () => {
+    P = easyPredict(e, T);
+    // A touch of extra lead on a moving target so he catches it running, never reaching back for it
+    let lx = 0, lz = 0;
+    if (P.moving){ const f = easyPredict(e, T + 0.12), L = Math.hypot(f.x - P.x, f.z - P.z) || 1; lx = (f.x - P.x) / L * 0.5; lz = (f.z - P.z) / L * 0.5; }
+    tx = clamp(P.x + lx, -W + 1, W - 1); tz = clamp(P.z + lz, -CFG.endLine + 1, CFG.endLine - 1);
+  };
+  for (let k = 0; k < 6; k++){ spot(); T = clamp(0.45 + Math.hypot(tx - qb.x, tz - qb.z) / 26, 0.55, 3.2); }
+  spot();
+  // Too far for the strongest throw: give it more air until it fits
+  for (let k = 0; k < 12; k++){
+    v = easyVelocity(tx, tz, T);
+    if (v.length() <= CFG.maxPower) break;
+    T += 0.15; spot();
+  }
+  if (v.length() > CFG.maxPower) v.setLength(CFG.maxPower);
+  if (v.length() < CFG.minPower) v.setLength(CFG.minPower);
+  throwBall(v);
+}
+
 // ---------- Tutorial coach: short tips, and every coached rep plays in slow motion until the ball is caught or falls ----------
 // It keeps coaching rep after rep until you say you've got the hang of it
 if (settings.coachDone === undefined) settings.coachDone = false;
@@ -10653,7 +10773,7 @@ function coachTick(){
   if (btn) btn.hidden = !(coach.on && mode === "tutorial");
   if (!coachActive()){ coach.scale = 1; coachSay(null); return; }
   const e = byKey("Z"), t = playClock - snapClock;
-  const hold = coachTouch() ? "hold Throw" : "hold the mouse button";
+  const hold = coachTouch() ? "hold Throw" : "hold the mouse button", easy = easyThrowOn(), tap = coachTouch() ? "tap Throw" : "click";
   if (state === "playcall"){
     coach.brk = false; coach.scale = 1; coach.result = null;
     coachSay(coach.reps ? "Pick your next route. Tap “I’ve got the hang of it” when you’re ready to go full speed." : "Pick a route. A slant is the easiest first throw.");
@@ -10665,6 +10785,7 @@ function coachTick(){
     if (!coach.brk) coach.brk = (e.mode === "route" && e.i >= 1) || (e.mode !== "route" && t > 0.5) || t > 1.7;
     if (charging) coachSay("Power is building. The longer you hold, the harder and farther it goes. Let go to throw.");
     else if (!coach.brk) coachSay("Watch for his break.");
+    else if (easy) coachSay("He's open! Look at him and " + tap + ". The ball meets him in stride.");
     else coachSay("Lead him: aim where he's going. Then " + hold + ": holding adds power. Let go to throw.");
   } else if (state === "air"){
     // Same slow pace until he catches it or it hits the ground
@@ -10673,7 +10794,7 @@ function coachTick(){
   } else if (state === "dead"){
     coach.scale = 1;
     if (!coach.result){ coach.result = playCaught ? "hit" : "miss"; coach.reps++; }
-    coachSay(coach.result === "hit" ? "Nice throw! Run another, or tap “I’ve got the hang of it” in the play menu." : "Lead him a little more, and hold longer for a deeper throw.");
+    coachSay(coach.result === "hit" ? "Nice throw! Run another, or tap “I’ve got the hang of it” in the play menu." : (easy ? "Look right at him when you throw, and let it go just as he breaks open." : "Lead him a little more, and hold longer for a deeper throw."));
   } else {
     coach.scale = 1;
     coachSay(null);
@@ -10932,7 +11053,7 @@ function pbApply(){
   });
 }
 pbApply();
-// Simple playbook: ten plays with clear, quick reads, plus the special teams folder for kicks
+// Accessible Mode: ten plays with clear, quick reads plus the special teams folder, and one tap throws (see easy.js)
 const SIMPLE_PLAYS = ["HB Dive", "Toss", "Slants", "Hitches", "Quick Outs", "Curl Flat", "Stick", "Mesh", "RB Screen", "Four Verticals"];
 function simplePlays(){ return SIMPLE_PLAYS.map(n => PLAYS.findIndex(p => p.orig === n)).filter(i => i >= 0); }
 // Route trees: what a tap cycles through, by position
@@ -11011,7 +11132,8 @@ $("pPlaybook").addEventListener("change", e => {
 });
 $("btnPlaybook").addEventListener("click", () => { renderPlaybook(); showPane("pPlaybook"); });
 $("setSimple").checked = !!settings.simple;
-$("setSimple").addEventListener("change", e => { settings.simple = e.target.checked; saveSettings(); folderIdx = 0; });
+$("setSimple").addEventListener("change", e => { settings.simple = e.target.checked; saveSettings(); folderIdx = 0; easyThrowSync(); });
+easyThrowSync();
 
 // ---------- Scroll hints: anything that scrolls fades out at the bottom while there's more below ----------
 const FADE_SEL = "#ovCard, .crFill, .tutCard, .breakInner, #playMenu, #instCard .instInner, .crModalCard, .pbList";
