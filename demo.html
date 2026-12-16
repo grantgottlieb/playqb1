@@ -1144,6 +1144,10 @@ body.easyThrow [data-hard]{display:none}
 .crChampFx canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}
 .crChampBtns{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;gap:10px;transition:opacity .25s}
 .crChampFx.clean .crChampBtns{opacity:0;pointer-events:none}
+/* Draft day and new career on phones: the middle scrolls and the button row stays pinned at the bottom */
+#pCareer.crPhone .crCenter{overflow-y:auto;overflow-x:hidden;margin-top:0;gap:12px;padding-top:12px;-webkit-overflow-scrolling:touch}
+#pCareer.crPhone .crCenter > .crRow{position:sticky;bottom:0;z-index:2;flex:none;margin-top:auto;padding:6px 0 2px}
+#pCareer.crPhone .crCenter .crBigName{font-size:34px}
 </style>
 </head>
 <body class="onhome">
