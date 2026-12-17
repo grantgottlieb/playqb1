@@ -1561,6 +1561,7 @@ const lam = c => new THREE.MeshLambertMaterial({color:c});
 const ROUTES = {
   go:      {pts:[[0,70]], end:"stop"},
   seam:    {pts:[[0,3],[0.5,70]], end:"stop"},
+  fade:    {pts:[[1.2,4],[3,14],[3.5,70]], end:"stop"},
   slant:   {pts:[[0,3],[-8,10]], end:"continue"},
   out:     {pts:[[0,10],[10,10.5]], end:"continue"},
   qout:    {pts:[[0,5],[8,5.5]], end:"continue"},
@@ -1607,7 +1608,7 @@ const PLAYS = [
   {name:"QB Draw", folder:"Run", type:"qbrun", form:"gun11", r:{X:"go", SL:"seam", Y:B, Z:"go", RB:B}},
   {name:"Slants", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"slant", SL:"qout", Y:"qout", Z:"slant", RB:"rbCheck"}},
   {name:"Hitches", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"hitch", SL:"hitch", Y:"hitch", Z:"hitch", RB:"rbFlat"}},
-  {name:"Quick Outs", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"qout", SL:"qout", Y:"qout", Z:"qout", RB:B}},
+  {name:"Quick Outs", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"fade", SL:"hitch", Y:"qout", Z:"qout", RB:B}},
   {name:"Mesh", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"drag", Y:"drag6", Z:"curl", RB:"rbSwing"}},
   {name:"Y Stick", folder:"Quick Pass", type:"pass", form:"pistol12", r:{X:"go", U:"flat", Y:"hitch", Z:"qout", RB:B}},
   {name:"Curl Flat", folder:"Standard Pass", type:"pass", form:"gun11", r:{X:"curl", SL:"flat", Y:"flat", Z:"curl", RB:B}},
@@ -1623,7 +1624,7 @@ const PLAYS = [
   {name:"HB Dive", folder:"Run", type:"run", form:"iform21", r:{X:B, Y:B, Z:B, FB:B}, run:{kind:"handoff", hole:0.6}},
   {name:"Counter", folder:"Run", type:"run", form:"pistol12", r:{X:B, U:B, Y:B, Z:B}, run:{kind:"handoff", hole:-3.2}},
   {name:"Zone Motion", folder:"Run", type:"run", form:"gun11", r:{X:B, SL:B, Y:B, Z:B}, run:{kind:"handoff", hole:-1.3}, motion:{key:"SL", toX:6}},
-  {name:"RB Screen", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"go", Y:"drag", Z:"go", RB:"rbScreen"}, screen:1.1},
+  {name:"RB Screen", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"go", Y:"drag", Z:B, RB:"rbScreen"}, screen:1.1},
   {name:"Motion Slants", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"slant", SL:"slant", Y:"qout", Z:"slant", RB:B}, motion:{key:"SL", toX:5}},
   {name:"Stick", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"qout", Y:"hitch", Z:"hitch", RB:"rbFlat"}},
   {name:"Motion Flood", folder:"Standard Pass", type:"pass", form:"gun11", r:{X:"dig", SL:"flat", Y:"out", Z:"go", RB:B}, motion:{key:"SL", toX:7}},
@@ -1633,7 +1634,7 @@ const PLAYS = [
   {name:"Verts Shallow", folder:"Deep Pass", type:"pass", form:"gun11", r:{X:"go", SL:"drag", Y:"seam", Z:"go", RB:B}},
   {name:"Double Post", folder:"Deep Pass", type:"pass", form:"gun11", r:{X:"post", SL:"post", Y:"seam", Z:"go", RB:B}},
   {name:"QB Sneak", folder:"Run", type:"qbrun", form:"iform21", sneak:true, r:{X:B, Y:B, Z:B, FB:B, RB:B}},
-  {name:"Bubble", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"bubble", Y:"seam", Z:"slant", RB:B}},
+  {name:"Bubble", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:B, SL:"bubble", Y:"seam", Z:"slant", RB:B}},
   {name:"Snag", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"corner", SL:"hitch", Y:"flat", Z:"slant", RB:"rbCheck"}},
   {name:"Sail", folder:"Standard Pass", type:"pass", form:"gun11", r:{X:"go", SL:"out", Y:"flat", Z:"curl", RB:B}},
   {name:"Shallow Cross", folder:"Standard Pass", type:"pass", form:"gun11", r:{X:"dig", SL:"drag", Y:"curl", Z:"go", RB:"rbFlat"}},
@@ -3193,7 +3194,7 @@ function snap(){
   const passive = play.type === "fg" || play.type === "punt" || play.type === "kneel" || play.type === "spike";
   const kind = play.type === "pass" || (play.type === "qbrun" && !play.sneak) || (play.run && play.run.pass) ? "pass" : "run";
   off.forEach(e => {
-    e.hist = []; e.i = 0; e.v = 0; e.engaged = null; e.target = null; e.user = false; e.assign = null;
+    e.hist = []; e.i = 0; e.v = 0; e.engaged = null; e.target = null; e.user = false; e.assign = null; e.stalk = false;
     if (e.mode === "hold") return;
     e.h = Math.PI;
     const key = play.r ? play.r[e.key] : null;
@@ -3202,7 +3203,8 @@ function snap(){
       e.mode = "runpath";
     } else if (key === B){
       e.mode = "block";
-      e.blockKind = kind;
+      e.stalk = (e.key === "X" || e.key === "Z" || e.key === "SL") && playFamily(play) === "screen";
+      e.blockKind = e.stalk ? "run" : kind;
     } else if (key && ROUTES[key]){
       const r = ROUTES[key];
       e.pts = worldPts(e, r);
@@ -3441,7 +3443,7 @@ function throwBall(vel){
   sfxThrow(charge);
   off.forEach(e => { if (e.mode === "block") e.passPro = true; });
   frThrow();
-  if (!curPlay().screen) blockers().forEach(b => { if (b.engaged) release(b, b.engaged); b.mode = "coast"; });
+  if (!curPlay().screen) blockers().forEach(b => { if (b.stalk) return; if (b.engaged) release(b, b.engaged); b.mode = "coast"; });
   defs.forEach(d => { if (d.mode === "rush" || d.mode === "qbchase"){ plantAndGo(d, ball.pos.x, ball.pos.z); d.mode = "chase"; } });
   updateStats();
   charge = 0;
@@ -3493,7 +3495,7 @@ function catchBall(e){
   e.rig.carry.visible = true;
   const screen = !!curPlay().screen;
   if (!screen) blockers().forEach(b => { if (b.engaged) release(b, b.engaged); });
-  off.forEach(o => { if (o !== e) o.mode = "coast"; });
+  off.forEach(o => { if (o !== e && !o.stalk) o.mode = "coast"; });
   if (!screen) ol.forEach(o => { o.mode = "coast"; });
   defs.forEach(d => { plantAndGo(d, e.x, e.z); d.mode = "pursue"; });
   state = "run";
@@ -11289,10 +11291,10 @@ pbApply();
 const SIMPLE_PLAYS = ["HB Dive", "Toss", "Slants", "Hitches", "Quick Outs", "Curl Flat", "Stick", "Mesh", "RB Screen", "Four Verticals"];
 function simplePlays(){ return SIMPLE_PLAYS.map(n => PLAYS.findIndex(p => p.orig === n)).filter(i => i >= 0); }
 // Route trees: what a tap cycles through, by position
-const WR_TREE = ["hitch", "slant", "qout", "out", "curl", "drag", "dig", "cross", "post", "corner", "seam", "go", B];
+const WR_TREE = ["hitch", "slant", "qout", "out", "curl", "drag", "dig", "cross", "post", "corner", "seam", "fade", "go", B];
 const RB_TREE = ["rbCheck", "rbFlat", "rbSwing", "rbWheel", B];
 const ROUTE_NAMES = {hitch:"Hitch", slant:"Slant", qout:"Quick out", out:"Out", curl:"Curl", drag:"Drag", drag6:"Drag", dig:"Dig", cross:"Cross", post:"Post", corner:"Corner",
-  seam:"Seam", go:"Go", block:"Block", rbCheck:"Check", rbFlat:"Flat", rbSwing:"Swing", rbWheel:"Wheel", flat:"Flat", swheel:"Wheel", bubble:"Bubble", rbScreen:"Screen", postCorner:"Post corner"};
+  seam:"Seam", fade:"Fade", go:"Go", block:"Block", rbCheck:"Check", rbFlat:"Flat", rbSwing:"Swing", rbWheel:"Wheel", flat:"Flat", swheel:"Wheel", bubble:"Bubble", rbScreen:"Screen", postCorner:"Post corner"};
 const PB_FOLDERS = ["Quick Pass", "Standard Pass", "Deep Pass", "Run"];
 let pbFolder = "Quick Pass", pbSel = -1;
 function pbRoutable(p){ return p.type === "pass" && !p.fakeOf && !p.screen; }
@@ -12177,7 +12179,7 @@ function adaptLevel(){
 }
 // Route families: what kind of throw hurt them
 const RGROUP = {curl:"settle", hitch:"settle", qout:"settle", out:"settle", rbCheck:"settle",
-  go:"vert", seam:"vert", post:"vert", corner:"vert", rbWheel:"vert", swheel:"vert", postCorner:"vert",
+  go:"vert", fade:"vert", seam:"vert", post:"vert", corner:"vert", rbWheel:"vert", swheel:"vert", postCorner:"vert",
   slant:"cross", dig:"cross", drag:"cross", drag6:"cross", cross:"cross",
   flat:"flat", rbFlat:"flat", rbSwing:"flat", rbScreen:"flat", bubble:"flat"};
 // Calls that take each family away
