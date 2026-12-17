@@ -1136,6 +1136,33 @@ body.easyThrow [data-hard]{display:none}
 #pCareer.crPhone .crCenter{overflow-y:auto;overflow-x:hidden;margin-top:0;gap:12px;padding-top:12px;-webkit-overflow-scrolling:touch}
 #pCareer.crPhone .crCenter > .crRow{position:sticky;bottom:0;z-index:2;flex:none;margin-top:auto;padding:6px 0 2px}
 #pCareer.crPhone .crCenter .crBigName{font-size:34px}
+/* ---------- Phone spacing pass: panel labels sit about 13px above the border, so every row above a panel leaves room for them ---------- */
+.crMo{white-space:nowrap}
+.crMo .crFace{margin-right:6px}
+#pCareer.crPhone .crStack{gap:20px}
+#pCareer.crPhone .crSeg.crSub2{margin-bottom:0}
+#pCareer.crPhone .crPhGrid{gap:22px 12px}
+#pCareer.crPhone .crPhTwo{gap:22px 14px}
+#pCareer.crPhone .crTiles{gap:22px 10px}
+#pCareer.crPhone .crCols{gap:22px 16px}
+#pCareer.crPhone .crP{min-width:0}
+/* Wide tables scroll inside their own panel instead of pushing the whole screen sideways */
+#pCareer.crPhone .crFill{overflow-x:auto;overflow-y:hidden}
+/* The Next button never gets pushed off a narrow phone: the steps give way first */
+#pCareer.crPhone .crOffBar{min-width:0}
+#pCareer.crPhone .crOffBar .crSteps{min-width:0;overflow-x:auto}
+#pCareer.crPhone .crOffBar > .crB{flex:none}
+/* Smaller phones held sideways: the bottom tabs keep their labels inside the button edges */
+@media (max-width:760px){#pCareer.crPhone .crNav .crB{font-size:15px;letter-spacing:.01em;padding-left:2px;padding-right:2px}}
+/* Portrait phones: the two column career layouts that the older narrow rules missed */
+@media (max-width:600px){
+  .crCols.teams,.crCols.dr,.crCols.fr,.crStack > .crCols.top,.crPhTwo,.crPhGrid{grid-template-columns:1fr}
+  .crTiles{grid-template-columns:1fr 1fr;gap:22px 10px}
+  .crTiles > .wide2{grid-column:1 / -1}
+  .crAwards,.crSlots{grid-template-columns:1fr 1fr}
+  .crDivs{grid-template-columns:1fr}
+  .crCardCols{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body class="onhome">
@@ -9375,9 +9402,9 @@ function rosterTable(t, compact){
   const order = OFF_POS.concat(DEF_POS);
   const rs = roster(t).sort((a, b) => order.indexOf(a.pos) - order.indexOf(b.pos)), mine = t === myTeam();
   if (!rs.length) return '<p class="crDim">No stars</p>';
-  return '<div class="crScroll"><table class="crT roster"><thead><tr><th></th><th>#</th><th>Name</th><th>Pos</th><th>Rating</th>' + (mine ? '<th>Ceiling</th>' : '') + '<th>Ratings</th>' + (compact ? '' : '<th>Season</th><th>Age</th><th>Yrs</th><th>Trait</th><th>Status</th>') + '</tr></thead><tbody>' +
-    rs.map(p => '<tr><td>' + face(p.mo) + '</td><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + (!mine && p.rk && p.rk.lo && p.age <= 23 ? ' <span class="crDim">ceiling ' + potRange(p.rk.lo, p.rk.hi) + '</span>' : '') + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td>' + (mine ? '<td>' + stars(potStars(p), "pot") + '</td>' : '') + '<td>' + attrTags(p) + '</td>' +
-      (compact ? '' : '<td class="crStatC">' + statLine(p) + '</td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td>' + traitBtn(p.tr) + '</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Season" : p.inj + " wk") + '</span>' : '<span class="crGood">OK</span>') + '</td>') + '</tr>').join("") + '</tbody></table></div>';
+  return '<div class="crScroll"><table class="crT roster"><thead><tr>' + (mine ? '' : '<th></th>') + '<th>#</th><th>Name</th><th>Pos</th><th>Rating</th>' + (mine ? '<th>Trait</th><th>Morale</th>' : '') + '<th>Ratings</th>' + (compact ? '' : '<th>Season</th><th>Age</th><th>Yrs</th>' + (mine ? '' : '<th>Trait</th>') + '<th>Status</th>') + '</tr></thead><tbody>' +
+    rs.map(p => '<tr>' + (mine ? '' : '<td>' + face(p.mo) + '</td>') + '<td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + (!mine && p.rk && p.rk.lo && p.age <= 23 ? ' <span class="crDim">ceiling ' + potRange(p.rk.lo, p.rk.hi) + '</span>' : '') + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td>' + (mine ? '<td>' + traitBtn(p.tr) + '</td><td class="crMo">' + face(p.mo) + p.mo + '%</td>' : '') + '<td>' + attrTags(p) + '</td>' +
+      (compact ? '' : '<td class="crStatC">' + statLine(p) + '</td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td>' + (mine ? '' : '<td>' + traitBtn(p.tr) + '</td>') + '<td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Season" : p.inj + " wk") + '</span>' : '<span class="crGood">OK</span>') + '</td>') + '</tr>').join("") + '</tbody></table></div>';
 }
 function rosterHtml(){
   const t = myTeam();
@@ -9554,7 +9581,8 @@ function offseasonHtml(){
         return '<tr><td>' + face(p.mo) + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + p.age + '</td><td>' +
           (p.mo < 25 ? '<span class="crBad">Leaving</span>' : crBtn("Keep " + ICON.bolt + extendCost(p), "convince", ' data-i="' + id + '"' + (car.qb.clout < extendCost(p) ? " disabled" : ""), "sm")) + '</td></tr>'; }).join("") + '</tbody></table>'
         : (off.ext.length ? '' : '<p class="crDim">None</p>'));
-    body = '<div class="crCols"><div class="crCol">' + deal + '</div><div class="crCol">' + fillPanel("Expiring", exp) + '</div></div>';
+    body = crIsPhone() ? '<div class="crStack">' + deal + fillPanel("Expiring", exp, "wide") + '</div>'
+      : '<div class="crCols"><div class="crCol">' + deal + '</div><div class="crCol">' + fillPanel("Expiring", exp) + '</div></div>';
   } else if (step === "draft"){
     const mine = car.L.tm[myTeam()].st.length, me = myTeam(), D = DRAFT_COST;
     off.pick = off.pick || 0; off.log = off.log || [];
@@ -9793,8 +9821,8 @@ function rosterPhone(){
   else if (!rs.length) body = panel("Stars", '<p class="crDim">No stars</p>');
   else if (sub === "deals") body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>Name</th><th>Pos</th><th>Age</th><th>Yrs</th><th>Trait</th><th>Mood</th></tr></thead><tbody>' +
     rs.map(p => '<tr><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td>' + traitBtn(p.tr) + '</td><td>' + face(p.mo) + '</td></tr>').join("") + '</tbody></table>');
-  else body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th>Ceiling</th><th></th></tr></thead><tbody>' +
-    rs.map(p => '<tr><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + stars(potStars(p), "pot") + '</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Out" : p.inj + " wk") + '</span>' : '') + '</td></tr>').join("") + '</tbody></table>' +
+  else body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th>Trait</th><th>Morale</th><th></th></tr></thead><tbody>' +
+    rs.map(p => '<tr><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + traitBtn(p.tr) + '</td><td class="crMo">' + face(p.mo) + p.mo + '%</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Out" : p.inj + " wk") + '</span>' : '') + '</td></tr>').join("") + '</tbody></table>' +
     '<p class="crDim crPhHint">Tap a name for his full card</p>');
   return '<div class="crStack">' + subSeg("roster", PH_ROSTER) + body + '</div>';
 }
