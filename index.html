@@ -7852,8 +7852,8 @@ function frLeaveGame(){
 const starTex = {};
 const starHead = new THREE.Vector3();
 const STAR_PAL = {
-  off:{hi:"#fff3b0", fill:"#f2b33d", shade:"#c47612", line:"#2b1704"},
-  def:{hi:"#ffd0c4", fill:"#ff5d5d", shade:"#b52632", line:"#2b0508"}
+  off:{fill:"#f2b33d", line:"#2b1704"},
+  def:{fill:"#ff5d5d", line:"#2b0508"}
 };
 function starPixels(pal){
   const N = 16, c = document.createElement("canvas");
@@ -7878,12 +7878,9 @@ function starPixels(pal){
   const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && fill[y][x];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
     let col = null;
-    if (on(x, y)){
-      // Light from the top left: a bright edge up there, a darker band down the bottom right
-      const edgeTL = !on(x - 1, y) || !on(x, y - 1), edgeBR = !on(x + 1, y) || !on(x, y + 1);
-      col = edgeBR && !edgeTL ? pal.shade : edgeTL && !edgeBR ? pal.hi : (x + y > 17 ? pal.shade : pal.fill);
-      if (x === 6 && y === 7) col = "#ffffff";   // one glint pixel
-    } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) col = pal.line;
+    // One flat color, like the players and the field, with a dark outline so it reads against the crowd
+    if (on(x, y)) col = pal.fill;
+    else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) col = pal.line;
     if (col){ g.fillStyle = col; g.fillRect(x, y, 1, 1); }
   }
   const tex = new THREE.CanvasTexture(c);
