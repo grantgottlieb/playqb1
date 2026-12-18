@@ -2426,24 +2426,52 @@ function settle(r){
   return finishClock(note);
 }
 let cpuTimeoutNote = "", pendingTimeoutCard = false;
-// When the defense stops the clock on its own: the CPU when trailing late, or a multiplayer defense on auto timeouts
-// Timeouts only when they can still win the defense the ball back with time to use it
+// Smart defensive timeouts, for the CPU and for a multiplayer defense on auto timeouts.
+// Everything scales with quarter length, so a 2 minute quarter is handled differently from an 8 minute one.
+// The question each time: if the offense bleeds the clock from here, does the defense's own offense still get
+// enough time back to do what it needs? If not, stop the clock now while a timeout still buys a full snap's worth.
+const TO_GAP = 30;   // seconds a running clock loses between snaps when the offense wants it gone
+function scoreTime(){ return clamp(Math.round(gOpt("qlen") * 0.3), 30, 70); }   // one hurry up scoring drive
+// The CPU offense in a hurry: only stop the clock when the yards still needed won't fit in the time left.
+// Q4 field goal range is enough when three points ties or wins; the last timeout is kept for the final snaps
+function oppNeedsTimeout(yardsLeft, margin){
+  const fgOk = quarter === 2 || (margin >= -3 && margin <= 0);
+  const target = fgOk ? 30 : 0;
+  const plays = Math.max(1, Math.ceil(Math.max(0, yardsLeft - target) / 7));
+  const needed = plays * 18 + 8;
+  if (gameClock > needed * 1.25) return false;
+  if (oppTimeouts === 1 && gameClock > 30 && yardsLeft > target) return false;
+  return true;
+}
 function defWantsTimeout(){
   if (mp && gOpt("autoTO") === false) return false;
-  if (gameClock > (mp ? 120 : 150)) return false;
-  if (quarter === 4){
-    // A leading defense lets the clock run; the CPU also lets a tie go
-    if (mp ? oppPts > stats.pts : oppPts >= stats.pts) return false;
-  } else if (!(mp && quarter === 2)) return false;
-  // Snaps the offense still has before a 4th down punt: each gap runs about 40 seconds,
-  // each play takes a few more, then the punt
-  const gaps = 5 - down, plays = 4 - down;
-  const left = k => gameClock - Math.max(0, gaps - k) * 40 - plays * 4 - 6;
-  const need = quarter === 4 ? 12 : 30;
-  // Even with every timeout the offense can run it out: don't bother
-  if (left(oppTimeouts) < need) return false;
-  // Before the half, keep the timeouts if the ball is coming back with plenty of time anyway
-  if (quarter === 2 && left(0) >= 45) return false;
+  const late = quarter >= 4, half = quarter === 2;
+  if (!late && !half) return false;
+  const dm = oppPts - stats.pts;                 // the defense's margin
+  const toGoal = los + CFG.goal;                 // yards the offense needs for a touchdown
+  const downsLeft = 5 - down;                    // snaps left in this set, the coming one included
+  const scoring = toGoal <= 30;                  // field goal range or closer: this drive ends in points soon
+  if (late){
+    // Leading: let it run. Tied with the offense nowhere near scoring: overtime beats burning timeouts
+    if (dm > 0 || (dm === 0 && !scoring)) return false;
+  } else if (scoring) return false;              // before the half, stopping the clock only helps an offense in range
+  // How many more snaps this offense gets: close in, the drive ends quickly in points;
+  // far out late, they can keep moving the chains; before the half, assume they punt
+  const snaps = scoring ? Math.min(downsLeft, 1 + Math.ceil(toGoal / 6)) : downsLeft + (late ? 4 : 0);
+  const drain = snaps * TO_GAP;
+  // What the defense's offense needs once it gets the ball. If the offense is about to score, count those points too
+  let need;
+  if (late){
+    const deficit = -dm + (scoring ? (toGoal <= 12 ? 7 : 3) : 0);
+    need = Math.max(1, Math.ceil((deficit + 1) / 8)) * scoreTime();
+  } else need = Math.round(scoreTime() * 0.7);
+  // Plenty of time comes back even if they bleed it: keep the timeouts
+  if (gameClock - drain >= need) return false;
+  // Even with every timeout used, too little comes back to matter. This assumes a stop on this set of downs
+  // (or the score, when they're close), not the worst case. Late in a game any time back beats the clock running out
+  const backSnaps = scoring ? snaps : downsLeft;
+  const back = gameClock - Math.max(0, backSnaps - oppTimeouts) * TO_GAP - backSnaps * 5;
+  if (back < (late ? 3 : 15)) return false;
   return true;
 }
 // After a play, a clock at zero ends the quarter, the half, or the game
@@ -3600,6 +3628,8 @@ function intercept(d){
   off.forEach(o => { o.mode = "pursue"; });
   ol.forEach(o => { o.mode = "pursue"; });
   state = "run";
+  const deep = -CFG.goal - d.z, close = off.concat(ol).some(o => Math.hypot(o.x - d.x, o.z - d.z) < 5);
+  if (deep >= 3 && close){ returnDone(false, null, "Kneel"); return; }
   showMsg("Intercepted", "Number " + d.rig.num + " has it. Make the tackle", "bad", "", 2200);
   updatePlaycard();
 }
@@ -3620,6 +3650,7 @@ function returnDone(pick6, tackler, how){
     c.mode = pick6 ? "celebrate" : "coast";
   }
   if (pick6) endPlay("Pick six", "Returned all the way", "bad", {type:"pick6"});
+  else if (c.z <= -CFG.goal) endPlay("Intercepted", (how === "Kneel" ? "Downed in the end zone" : "Stopped in the end zone") + ". Touchback", "bad", {type:"int", spot:-CFG.goal + 20, tb:true});
   else endPlay("Intercepted", (how ? how + ", returned" : "Returned") + " to " + yardLabel(c.z), "bad", {type:"int", spot:c.z});
 }
 function pursueStep(e, dt){
@@ -4292,8 +4323,10 @@ function simPlay(){
   const killing = quarter === 4 && margin > 0 && gameClock <= 330;
   const needTD = quarter === 4 && margin < -3;
   let call;
-  if (killing && gameClock <= 40 * (4 - opp.down) + 5) call = "kneel";
-  else if (quarter === 2 && gameClock <= 45 && opp.yard < 35 && !hurry) call = "kneel";
+  // Backed up inside their own 3, a kneel is a safety, so they run it instead
+  const nearOwnGoal = opp.yard <= 3;
+  if (killing && gameClock <= 40 * (4 - opp.down) + 5) call = nearOwnGoal ? "run" : "kneel";
+  else if (quarter === 2 && gameClock <= 45 && opp.yard < 35 && !hurry) call = nearOwnGoal ? "run" : "kneel";
   else if (endHalf && gameClock <= 8 && !(inRange && !needTD)) call = "hail";
   else if (endHalf && gameClock <= 20 && inRange && (quarter === 2 || (margin >= -3 && margin <= 0))) call = "fg";
   else if (opp.down === 4){
@@ -4332,6 +4365,8 @@ function simPlay(){
     gain = Math.round(4 * m + pm.run + gauss() * 3.2);
     if (Math.random() < 0.06 * m) gain += 10 + Math.round(Math.random() * 30);
     gain = Math.max(-4, gain);
+    // Backed up near their own goal line they run safe, downhill: a safety is rare
+    if (opp.yard <= 3 && gain < 0 && Math.random() > 0.05) gain = Math.max(gain, 1 - opp.yard, 0);
     if (Math.random() < 0.012 / m){
       end = {fumble:true};
       text = "Run, fumbled, and your defense recovers";
@@ -4387,7 +4422,7 @@ function simPlay(){
     if (killing) use = 40;
     else if (hurry){
       use = 18;
-      if (twoMin && oppTimeouts > 0 && gameClock - use > 0 && !end){
+      if (endHalf && oppTimeouts > 0 && gameClock - use > 0 && !end && oppNeedsTimeout(toGoal - gain, margin)){
         oppTimeouts--;
         use = 7;
         text += ". Timeout, " + oppTimeouts + " left";
@@ -4397,7 +4432,8 @@ function simPlay(){
   if (!end || end.fumble || end.int){
     const ny = opp.yard + gain;
     if (end){
-      end.user = clamp(100 - ny, 1, 99);
+      if (end.int && ny >= 100){ end.user = 20; text += " in the end zone. Touchback"; }
+      else end.user = clamp(100 - ny, 1, 99);
     } else if (ny >= 100){
       end = {td:true};
       text += ". Touchdown";
@@ -7811,38 +7847,70 @@ function frLeaveGame(){
   applyStarStats();
 }
 
-// A star bobbing over each star while the teams are set: gold for yours, red for theirs, gone at the snap
+// A star bobbing over each star while the teams are set: gold for yours, red for theirs, gone at the snap.
+// Drawn as 16 bit pixel art on a 16 by 16 grid, and sized by distance from the quarterback
 const starTex = {};
 const starHead = new THREE.Vector3();
-function starSprite(color){
-  if (!starTex[color]){
-    const c = document.createElement("canvas");
-    c.width = c.height = 64;
-    const g = c.getContext("2d");
-    g.beginPath();
-    for (let i = 0; i < 10; i++){
-      const r = i % 2 ? 12 : 29, a = -Math.PI / 2 + i * Math.PI / 5;
-      g.lineTo(32 + Math.cos(a) * r, 35 + Math.sin(a) * r);
-    }
-    g.closePath();
-    g.fillStyle = color;
-    g.fill();
-    starTex[color] = new THREE.CanvasTexture(c);
+const STAR_PAL = {
+  off:{hi:"#fff3b0", fill:"#f2b33d", shade:"#c47612", line:"#2b1704"},
+  def:{hi:"#ffd0c4", fill:"#ff5d5d", shade:"#b52632", line:"#2b0508"}
+};
+function starPixels(pal){
+  const N = 16, c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d");
+  // Five point star, sampled at each pixel center
+  const pts = [];
+  for (let i = 0; i < 10; i++){
+    const r = i % 2 ? 2.9 : 6.9, a = -Math.PI / 2 + i * Math.PI / 5;
+    pts.push([8 + Math.cos(a) * r, 8.6 + Math.sin(a) * r]);
   }
-  // Fixed screen size, so a star split out wide reads as well as one in the slot
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:starTex[color], transparent:true, depthTest:false, sizeAttenuation:false}));
+  const inside = (x, y) => {
+    let hit = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+  const fill = [];
+  for (let y = 0; y < N; y++){ fill[y] = []; for (let x = 0; x < N; x++) fill[y][x] = inside(x + 0.5, y + 0.5); }
+  const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && fill[y][x];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    let col = null;
+    if (on(x, y)){
+      // Light from the top left: a bright edge up there, a darker band down the bottom right
+      const edgeTL = !on(x - 1, y) || !on(x, y - 1), edgeBR = !on(x + 1, y) || !on(x, y + 1);
+      col = edgeBR && !edgeTL ? pal.shade : edgeTL && !edgeBR ? pal.hi : (x + y > 17 ? pal.shade : pal.fill);
+      if (x === 6 && y === 7) col = "#ffffff";   // one glint pixel
+    } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) col = pal.line;
+    if (col){ g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  // Hard pixel edges at every size, no smoothing
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  return tex;
+}
+function starSprite(side){
+  if (!starTex[side]) starTex[side] = starPixels(STAR_PAL[side]);
+  // Screen sized (scaled by distance each frame below), so even a far star stays readable
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:starTex[side], transparent:true, depthTest:false, sizeAttenuation:false}));
   sp.scale.set(0.07, 0.07, 1);
   sp.renderOrder = 10;
   sp.visible = false;
   scene.add(sp);
   return sp;
 }
+// Near the quarterback a star is full size; it shrinks with distance and bottoms out so it never disappears
+function starScale(d){ return clamp(0.085 / (1 + Math.max(0, d - 3) / 16), 0.03, 0.085); }
 function updateStarIcons(){
   const show = !!fr && mode === "game" && (state === "presnap" || state === "playcall");
   const t = performance.now() / 1000;
   skill.concat(allOL, back7, allDL).forEach((e, i) => {
     const r = e.rig, want = show && !!e.starId && r.group.visible;
-    if (want && !r.starIcon) r.starIcon = starSprite(e.side === "def" ? "#ff5d5d" : "#f2b33d");
+    if (want && !r.starIcon) r.starIcon = starSprite(e.side === "def" ? "def" : "off");
     if (!r.starIcon) return;
     r.starIcon.visible = want;
     if (!want) return;
@@ -7850,7 +7918,11 @@ function updateStarIcons(){
     r.upper.updateWorldMatrix(true, false);
     starHead.set(0, 1.0, 0);
     r.upper.localToWorld(starHead);
-    r.starIcon.position.set(starHead.x, starHead.y + 0.75 + Math.sin(t * 4 + i * 0.7) * 0.12, starHead.z);
+    const d = Math.hypot(e.x - qb.x, e.z - qb.z), sc = starScale(d);
+    r.starIcon.scale.set(sc, sc, 1);
+    // A stepped bob, two frames up and two down, like an old sprite
+    const bob = Math.round(Math.sin(t * 4 + i * 0.7) * 1.5) / 1.5 * 0.1 * (0.6 + 0.4 * sc / 0.085);
+    r.starIcon.position.set(starHead.x, starHead.y + 0.55 + 4 * sc + bob, starHead.z);
   });
 }
 
