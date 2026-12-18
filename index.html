@@ -7920,8 +7920,8 @@ function updateStarIcons(){
     r.upper.localToWorld(starHead);
     const d = Math.hypot(e.x - qb.x, e.z - qb.z), sc = starScale(d);
     r.starIcon.scale.set(sc, sc, 1);
-    // A stepped bob, two frames up and two down, like an old sprite
-    const bob = Math.round(Math.sin(t * 4 + i * 0.7) * 1.5) / 1.5 * 0.1 * (0.6 + 0.4 * sc / 0.085);
+    // A smooth, gentle bob: the pixel art carries the retro look, the motion stays fluid
+    const bob = Math.sin(t * 3.2 + i * 0.7) * 0.09 * (0.6 + 0.4 * sc / 0.085);
     r.starIcon.position.set(starHead.x, starHead.y + 0.55 + 4 * sc + bob, starHead.z);
   });
 }
