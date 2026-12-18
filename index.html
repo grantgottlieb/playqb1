@@ -1180,6 +1180,25 @@ body.easyThrow [data-hard]{display:none}
   .crDivs{grid-template-columns:1fr}
   .crCardCols{grid-template-columns:1fr}
 }
+/* Choice results: a quiet note that drifts up and fades */
+.crGain{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:75;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;font-family:'Barlow Condensed',sans-serif;animation:crGainUp 2.6s ease-out forwards}
+.crGain span{background:rgba(8,20,38,.94);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 12px;font-weight:800;font-size:17px;letter-spacing:.03em;color:#e7edf6;white-space:nowrap}
+.crGain span.big{font-size:22px;color:#f2b33d}
+.crGain span.big.dn{color:#ff7a7a}
+.crGain span.up{color:#4fd38a}
+.crGain span.dn{color:#ff9a9a}
+.crGain span.big.up{color:#f2b33d}
+.crGain span.bet{color:#9cc8ff}
+.crGain svg{width:16px;height:16px;vertical-align:-2px;margin-right:3px}
+@keyframes crGainUp{0%{opacity:0;transform:translate(-50%,10px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1;transform:translate(-50%,-14px)}100%{opacity:0;transform:translate(-50%,-26px)}}
+@media (prefers-reduced-motion:reduce){.crGain{animation:crGainFade 2.6s linear forwards}@keyframes crGainFade{0%,80%{opacity:1}100%{opacity:0}}}
+/* Contracts */
+.crDealTxt{font-size:18px;margin:0 0 10px;line-height:1.3}
+.crDealYrs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.crKeepPick{display:inline-flex;gap:6px}
+.crKeepPick .crB:not(.on){opacity:.75}
+.crSmall{font-size:15px;margin:8px 0 0}
+.crCtr{text-align:center;margin:4px 0 0}
 </style>
 </head>
 <body class="onhome">
@@ -7571,6 +7590,7 @@ function spendClout(n){
   if (car.qb.clout < n) return false;
   const before = car.qb.clout;
   car.qb.clout -= n;
+  if (FX && n) FX.items.push(["clout", "", -n]);
   confidentNote(before);
   return true;
 }
@@ -7586,8 +7606,12 @@ function passerRating(s){
 }
 function moraleShift(p, d){
   if (p.tr === "loyal") d *= 0.5;
+  const before = p.mo;
   p.mo = clamp(Math.round(p.mo + d), 0, 100);
+  if (FX && !FX.grp && p.mo !== before) FX.items.push(["mo", p.n, p.mo - before]);
 }
+// Collects what a choice changed so the game can show it: Clout, morale, and stakes for the next game
+let FX = null;
 
 // ---------- Career game: the live game reads its teams and star slots from fr ----------
 // Which roster spot a star fills on the field
@@ -8345,6 +8369,13 @@ const EVENTS = {
 // Vetoing a GM trade costs 5 Clout, or whatever you have left, so you always have the choice
 function vetoCost(){ return Math.min(5, Math.max(0, car.qb.clout)); }
 function groupMo(who, d){
+  if (FX && !FX.grp){
+    FX.grp = true;
+    try { groupMo(who, d); } finally { FX.grp = false; }
+    const lbl = who === "all" ? "Team" : who === "def" ? "Defense" : who === "off" ? "Offense" : (TRAIT_INFO[who] ? TRAIT_INFO[who][0] : who) + " players";
+    if (d) FX.items.push(["grp", lbl, d]);
+    return;
+  }
   myStars().forEach(p => {
     if (who === "all" || (who === "def" && DEF_POS.includes(p.pos)) || (who === "off" && OFF_POS.includes(p.pos)) || p.tr === who) moraleShift(p, d);
   });
@@ -8370,6 +8401,31 @@ function cardValid(c){
   if (c.k === "gmtrade") return c.give.every(id => P(id) && P(id).tm === myTeam()) && c.get.every(id => P(id) && P(id).tm === c.o);
   return true;
 }
+// A quiet floating note after a choice: what moved, then it drifts up and fades
+function crShowFx(items){
+  if (!items || !items.length) return;
+  const clout = items.filter(x => x[0] === "clout").reduce((a, x) => a + x[2], 0);
+  const rows = [];
+  if (clout) rows.push([(clout > 0 ? "+" : "") + clout + " Clout", clout > 0 ? "up" : "dn", true]);
+  const grp = {};
+  items.forEach(x => {
+    if (x[0] === "grp" || x[0] === "mo"){
+      const k = x[0] === "grp" ? x[1] + " morale" : x[1].split(" ").slice(-1)[0] + " morale";
+      grp[k] = (grp[k] || 0) + x[2];
+    }
+  });
+  Object.keys(grp).forEach(k => { if (grp[k]) rows.push([k + " " + (grp[k] > 0 ? "+" : "") + grp[k], grp[k] > 0 ? "up" : "dn"]); });
+  items.filter(x => x[0] === "bet").forEach(x => rows.push(["Next game: " + (x[2][0] ? "+" + x[2][0] + " win · " : "") + x[2][1] + " loss", "bet"]));
+  if (!rows.length) return;
+  const el = document.createElement("div");
+  el.className = "crGain";
+  el.setAttribute("role", "status");
+  el.innerHTML = rows.slice(0, 4).map(r => '<span class="' + r[1] + (r[2] ? " big" : "") + '">' + (r[2] ? ICON.bolt : "") + esc(r[0]) + '</span>').join("");
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+  const net = clout || Object.values(grp).reduce((a, v) => a + v, 0);
+  sfxFx(net > 0 ? "up" : net < 0 ? "dn" : "flat");
+}
 function crAnswerCard(i){
   const c = car.cards[0];
   if (!c) return;
@@ -8377,9 +8433,17 @@ function crAnswerCard(i){
   const ch = EVENTS[c.k].choices(c)[i];
   if (!ch) return;
   car.log = [];
-  const ok = ch[1]();
-  car.log = null;
+  FX = {items:[], grp:false};
+  const bet0 = car.flags.bet;
+  let ok;
+  try { ok = ch[1](); } finally {
+    car.log.forEach(x => { if (x[1]) FX.items.unshift(["clout", "", x[1]]); });
+    if (car.flags.bet && car.flags.bet !== bet0) FX.items.push(["bet", "", car.flags.bet]);
+    car.log = null;
+  }
+  const fx = FX.items; FX = null;
   if (ok === false){ crMsg = "You don’t have enough Clout for that."; return; }
+  crShowFx(fx);
   car.cards.shift();
   crMsg = "";
   carSave();
@@ -8400,9 +8464,10 @@ function crAnswerPress(i){
   const pr = car.post && car.post.press;
   if (!pr || pr.done) return;
   car.log = [];
-  PRESS[pr.k][1][i][1]();
-  pr.lines = car.log;
-  car.log = null;
+  FX = {items:[], grp:false};
+  try { PRESS[pr.k][1][i][1](); } finally { pr.lines = car.log; car.log = null; }
+  const fx = pr.lines.filter(x => x[1]).map(x => ["clout", "", x[1]]).concat(FX.items); FX = null;
+  crShowFx(fx);
   pr.done = true;
   pr.pick = i;
   car.post.cloutNow = car.qb.clout;
@@ -8649,20 +8714,22 @@ function crContracts(){
   Lg.tm.forEach(T => {
     roster(T.i).forEach(p => {
       if (p.yrs > 0) return;
-      if (T.i === me){
-        if (gmWouldExtend(p)){ p.yrs = extLen(p.age); off.ext.push(p.id); }
-        else off.pend.push(p.id);
-      } else if (gmWouldExtend(p) && crRand() < 0.85) p.yrs = extLen(p.age);
+      if (T.i === me) off.pend.push(p.id);
+      else if (gmWouldExtend(p) && crRand() < 0.85) p.yrs = extLen(p.age);
       else releaseStar(p.id);
     });
   });
+  // Every expiring teammate is your call: the ones the GM likes start out re-signed for free, the rest start out leaving
+  off.dec = {}; off.paid = {};
+  off.pend.forEach(id => { off.dec[id] = gmWouldExtend(P(id)) ? "keep" : "walk"; off.paid[id] = 0; });
   // Your own deal
   off.myDeal = null;
   if (car.qb.yrs <= 0){
     if (car.qb.clout >= 20 && !car.qb.shopping){
-      const yrs = clamp(1 + Math.floor(car.qb.clout / 20), 1, 5);
-      car.qb.yrs = yrs;
-      off.myDeal = {ext:yrs};
+      // Your team wants you back: pick a length, or test free agency for other offers
+      const max = clamp(1 + Math.floor(car.qb.clout / 20), 1, 5);
+      const others = crShuffle(Lg.tm.map(T => T.i).filter(t => t !== me)).slice(0, cri(2, 4));
+      off.myDeal = {stay:true, max, offers:others, fa:false, chosen:-1, yrs:0};
     } else {
       const pool = Lg.tm.map(T => T.i).filter(t => t !== me).sort((a, b) => teamOvr(a) - teamOvr(b));
       const offers = crShuffle(pool.slice(0, 16)).slice(0, cri(2, 4));
@@ -8670,23 +8737,62 @@ function crContracts(){
     }
   }
 }
-function crConvince(id){
-  const p = P(id), off = car.L.off;
-  if (!off.pend.includes(id) || p.mo < 25) return;
-  if (!spendClout(extendCost(p))){ crMsg = "You don’t have enough Clout for that."; return; }
-  p.yrs = extLen(p.age);
-  off.pend = off.pend.filter(x => x !== id);
-  off.ext.push(id);
+// What it costs to keep an expiring teammate: free if the GM wants him too
+function keepCost(p){ return gmWouldExtend(p) ? 0 : extendCost(p); }
+function crContractDecs(){
+  const off = car.L.off;
+  if (!off.dec){ off.dec = {}; off.paid = {}; off.pend.forEach(id => { off.dec[id] = "walk"; off.paid[id] = 0; }); }
+  return off.dec;
+}
+function crSetContract(id, v){
+  const off = car.L.off, p = P(id), dec = crContractDecs();
+  if (!p || !off.pend.includes(id) || dec[id] === v) return;
+  if (v === "keep"){
+    if (p.mo < 25) return;
+    const cost = keepCost(p);
+    if (cost && !spendClout(cost)){ crMsg = "You don’t have enough Clout for that."; return; }
+    off.paid[id] = cost;
+    dec[id] = "keep";
+  } else {
+    const back = off.paid[id] || 0, before = car.qb.clout;
+    if (back){ car.qb.clout = clamp(car.qb.clout + back, 0, cloutCap()); confidentNote(before); }
+    off.paid[id] = 0;
+    dec[id] = "walk";
+  }
   crMsg = "";
+  carSave();
+}
+// Re-sign with your own team for the length you picked
+function crResign(yrs){
+  const d = car.L.off.myDeal;
+  if (!d || !d.stay || d.chosen >= 0) return;
+  yrs = clamp(Math.round(yrs) || d.max, 1, d.max);
+  car.qb.yrs = yrs;
+  d.yrs = yrs;
+  d.chosen = myTeam();
   carSave();
 }
 function crChooseTeam(t){
   const off = car.L.off;
-  if (!off.myDeal || !off.myDeal.offers || !off.myDeal.offers.includes(t)) return;
-  off.myDeal.chosen = t;
+  const d = off.myDeal;
+  if (!d || !d.offers || d.chosen >= 0) return;
+  if (d.stay && t === myTeam()){ crResign(d.max); return; }
+  if (!d.offers.includes(t) || (d.stay && !d.fa)) return;
+  // Leaving: your old team handles its own expiring players, and any Clout you put toward keeping them comes back
+  const dec = crContractDecs();
+  off.pend.forEach(id => {
+    const p = P(id);
+    if (!p) return;
+    if (off.paid[id]) car.qb.clout = clamp(car.qb.clout + off.paid[id], 0, cloutCap());
+    if (gmWouldExtend(p) && crRand() < 0.85) p.yrs = extLen(p.age); else releaseStar(id);
+  });
+  off.pend = []; off.ext = []; off.dec = {}; off.paid = {};
+  const forced = !d.stay;
+  d.chosen = t;
   car.qb.team = t;
   if (!car.qb.teams.includes(t)) car.qb.teams.push(t);
-  car.qb.clout = Math.round(car.qb.clout * 0.75);
+  // Pushed out costs a quarter of your Clout; walking away on your own terms costs a tenth
+  car.qb.clout = Math.round(car.qb.clout * (forced ? 0.75 : 0.9));
   car.qb.shopping = false;
   car.qb.zeroWeeks = 0;
   car.qb.yrs = cri(2, 3);
@@ -8696,8 +8802,18 @@ function crChooseTeam(t){
   carSave();
 }
 function crFinishContracts(){
-  const off = car.L.off;
-  off.pend.forEach(id => { off.left.push(P(id).n); releaseStar(id); });
+  const off = car.L.off, dec = crContractDecs(), d = off.myDeal;
+  // Never leave the season without a contract, even if the step got skipped
+  if (d && d.chosen < 0){
+    if (d.stay) crResign(d.max);
+    else if (d.offers && d.offers.length) crChooseTeam(d.offers[0]);
+  }
+  off.pend.forEach(id => {
+    const p = P(id);
+    if (!p) return;
+    if (dec[id] === "keep"){ p.yrs = extLen(p.age); off.ext.push(id); }
+    else { off.left.push(p.n); releaseStar(id); }
+  });
   off.pend = [];
 }
 // ---------- Draft ----------
@@ -9599,17 +9715,33 @@ function offseasonHtml(){
     body = '<div class="crStack">' + panel("You turn " + car.qb.age, A.retired.length ? '<div class="crChips">' + A.retired.map(x => '<span>' + esc(x) + ' retired</span>').join("") + '</div>' : '<p class="crDim">Nobody on your team retired</p>', "slim") +
       fillPanel("Progression", prog ? '<table class="crT tight"><thead><tr><th>Name</th><th>Pos</th><th>Age</th><th>Was</th><th></th><th>Now</th><th>Changes</th></tr></thead><tbody>' + prog + '</tbody></table>' : '<p class="crDim">No stars</p>', "wide") + '</div>';
   } else if (step === "contracts"){
-    const d = off.myDeal;
+    const d = off.myDeal, me = myTeam(), dec = crContractDecs();
     let deal;
     if (d && d.ext) deal = panel("Your deal", '<div class="crHero">' + d.ext + ' years</div>', "hl");
+    else if (d && d.stay && d.chosen === me) deal = panel("Re-signed", '<div class="crHero sm">' + d.yrs + (d.yrs === 1 ? ' year' : ' years') + '</div><p class="crDim crCtr">Staying in ' + esc(cityOf(me)) + '</p>', "hl");
+    else if (d && d.stay && d.chosen < 0 && !d.fa){
+      deal = panel("Your contract is up", '<p class="crDealTxt">' + esc(cityOf(me)) + ' wants you back for up to ' + d.max + (d.max === 1 ? ' year' : ' years') + '. Pick a length, or see who else wants you.</p>' +
+        '<div class="crDealYrs">' + Array.from({length:d.max}, (_, k) => crBtn('Re-sign · ' + (k + 1) + (k ? ' yrs' : ' yr'), "resign", ' data-i="' + (k + 1) + '"', "sm")).join("") + '</div>' +
+        '<div class="crRow">' + crBtn("Test free agency", "testfa", "", "sm") + '</div>' +
+        '<p class="crDim crSmall">Shorter deals bring you back to the table sooner. Leaving on your own costs a tenth of your Clout.</p>', "hl");
+      nextOk = false;
+    }
+    else if (d && d.stay && d.chosen < 0 && d.fa){
+      deal = fillPanel("Free agency", '<div class="crOffers">' +
+        '<button type="button" class="crOffer" data-cr="pickteam" data-i="' + me + '">' + chip(me) + '<b>Stay · ' + d.max + (d.max === 1 ? ' yr' : ' yrs') + '</b><span>' + recShort(me).replace(" and ", "W ") + 'L · ' + roster(me).length + ' stars</span></button>' +
+        d.offers.map(t => '<button type="button" class="crOffer" data-cr="pickteam" data-i="' + t + '">' + chip(t) + '<b>' + esc(cityOf(t)) + '</b><span>' + recShort(t).replace(" and ", "W ") + 'L · ' + roster(t).length + ' stars</span></button>').join("") + '</div>', "hl");
+      nextOk = false;
+    }
     else if (d && d.offers){
       if (d.chosen >= 0) deal = panel("New team", '<div class="crDraft">' + chip(d.chosen) + '<div class="crBigName">' + esc(cityOf(d.chosen)) + '</div></div>', "hl");
       else { deal = fillPanel("Pick your team", '<div class="crOffers">' + d.offers.map(t => '<button type="button" class="crOffer" data-cr="pickteam" data-i="' + t + '">' + chip(t) + '<b>' + esc(cityOf(t)) + '</b><span>' + recShort(t).replace(" and ", "W ") + 'L · ' + roster(t).length + ' stars</span></button>').join("") + '</div>', "hl"); nextOk = false; }
     } else deal = panel("Your deal", '<div class="crHero sm">' + car.qb.yrs + (car.qb.yrs === 1 ? ' year' : ' years') + ' left</div>');
     const exp = (off.ext.length ? '<div class="crChips">' + off.ext.map(id => '<span class="good">' + esc(P(id).n) + ' re-signed</span>').join("") + '</div>' : '') +
-      (off.pend.length ? '<table class="crT tight"><tbody>' + off.pend.map(id => { const p = P(id);
-        return '<tr><td>' + face(p.mo) + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + p.age + '</td><td>' +
-          (p.mo < 25 ? '<span class="crBad">Leaving</span>' : crBtn("Keep " + ICON.bolt + extendCost(p), "convince", ' data-i="' + id + '"' + (car.qb.clout < extendCost(p) ? " disabled" : ""), "sm")) + '</td></tr>'; }).join("") + '</tbody></table>'
+      (off.pend.length ? '<table class="crT tight"><thead><tr><th></th><th>Name</th><th>Pos</th><th>Rating</th><th>Age</th><th>New deal</th><th></th></tr></thead><tbody>' + off.pend.map(id => { const p = P(id), keep = dec[id] === "keep", cost = keepCost(p);
+        const kb = crBtn('Re-sign' + (cost ? ' ' + ICON.bolt + cost : ''), "keepp", ' data-i="' + id + '"' + (!keep && cost > car.qb.clout ? " disabled" : ""), "sm" + (keep ? " on" : ""));
+        const wb = crBtn("Let go", "walkp", ' data-i="' + id + '"', "sm" + (keep ? "" : " on"));
+        return '<tr><td>' + face(p.mo) + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + p.age + '</td><td>' + extLen(p.age) + (extLen(p.age) === 1 ? ' yr' : ' yrs') + '</td><td><span class="crKeepPick">' +
+          (p.mo < 25 ? '<span class="crBad">Wants out</span>' : kb + wb) + '</span></td></tr>'; }).join("") + '</tbody></table><p class="crDim crSmall">Free to re-sign when the GM wants him back. Unhappy stars cost Clout to convince.</p>'
         : (off.ext.length ? '' : '<p class="crDim">None</p>'));
     body = crIsPhone() ? '<div class="crStack">' + deal + fillPanel("Expiring", exp, "wide") + '</div>'
       : '<div class="crCols"><div class="crCol">' + deal + '</div><div class="crCol">' + fillPanel("Expiring", exp) + '</div></div>';
@@ -9744,7 +9876,10 @@ function crClick(e){
   else if (a === "postdone"){ crSub.post = "result"; car.post.seen = true; carSave(); crTab = "week"; $("ovCard").scrollTop = 0; }
   else if (a === "next"){ crNextStep(); carSave(); $("ovCard").scrollTop = 0; }
   else if (a === "pickteam") crChooseTeam(i);
-  else if (a === "convince") crConvince(i);
+  else if (a === "keepp") crSetContract(i, "keep");
+  else if (a === "walkp") crSetContract(i, "walk");
+  else if (a === "resign") crResign(i);
+  else if (a === "testfa"){ const d = car.L.off.myDeal; if (d && d.stay && d.chosen < 0){ d.fa = true; carSave(); } }
   else if (a === "dreq") crDraftMine("req", b.dataset.k);
   else if (a === "dpick") crDraftMine("pick", i);
   else if (a === "scout") crScout(i);
@@ -10617,6 +10752,13 @@ function sfxJingle(kind){
     clout:[["A5", 0, 0.07], ["E6", 0.07, 0.16]]
   };
   (tunes[kind] || []).forEach(([n, d, len]) => sndBeep(t + d, sndNoteHz(n), len, "square", 0.09, out));
+}
+// Soft two note cue for choice results: rising when things went up, falling when they went down
+function sfxFx(kind){
+  if (!sndReady()) return;
+  const t = SND.ctx.currentTime + 0.02, out = SND.sfx;
+  const notes = kind === "up" ? [["E5", 0, 0.12], ["B5", 0.09, 0.22]] : kind === "dn" ? [["B4", 0, 0.12], ["F#4", 0.09, 0.22]] : [["A5", 0, 0.14]];
+  notes.forEach(([n, d, len]) => sndBeep(t + d, sndNoteHz(n), len, "triangle", 0.045, out));
 }
 function sfxClick(){
   if (!sndReady()) return;
