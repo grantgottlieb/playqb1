@@ -1129,9 +1129,40 @@ body.easyThrow [data-hard]{display:none}
 #pCareer.crPhone .crStack{gap:10px}
 /* QB1 Bowl champions scene: a fixed 16:9 pixel screen, buttons tuck away for a clean screenshot */
 .crChampFx{position:fixed;inset:0;z-index:70;background:#05080d;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.crChampFx canvas{width:min(100vw,calc(100vh * 16 / 9));height:auto;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges}
+.crChampFx canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}
 .crChampBtns{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;gap:10px;transition:opacity .25s}
 .crChampFx.clean .crChampBtns{opacity:0;pointer-events:none}
+/* Draft day and new career on phones: the middle scrolls and the button row stays pinned at the bottom */
+#pCareer.crPhone .crCenter{overflow-y:auto;overflow-x:hidden;margin-top:0;gap:12px;padding-top:12px;-webkit-overflow-scrolling:touch}
+#pCareer.crPhone .crCenter > .crRow{position:sticky;bottom:0;z-index:2;flex:none;margin-top:auto;padding:6px 0 2px}
+#pCareer.crPhone .crCenter .crBigName{font-size:34px}
+/* ---------- Phone spacing pass: panel labels sit about 13px above the border, so every row above a panel leaves room for them ---------- */
+.crMo{white-space:nowrap}
+.crMo .crFace{margin-right:6px}
+#pCareer.crPhone .crStack{gap:20px}
+#pCareer.crPhone .crSeg.crSub2{margin-bottom:0}
+#pCareer.crPhone .crPhGrid{gap:22px 12px}
+#pCareer.crPhone .crPhTwo{gap:22px 14px}
+#pCareer.crPhone .crTiles{gap:22px 10px}
+#pCareer.crPhone .crCols{gap:22px 16px}
+#pCareer.crPhone .crP{min-width:0}
+/* Wide tables scroll inside their own panel instead of pushing the whole screen sideways */
+#pCareer.crPhone .crFill{overflow-x:auto;overflow-y:hidden}
+/* The Next button never gets pushed off a narrow phone: the steps give way first */
+#pCareer.crPhone .crOffBar{min-width:0}
+#pCareer.crPhone .crOffBar .crSteps{min-width:0;overflow-x:auto}
+#pCareer.crPhone .crOffBar > .crB{flex:none}
+/* Smaller phones held sideways: the bottom tabs keep their labels inside the button edges */
+@media (max-width:760px){#pCareer.crPhone .crNav .crB{font-size:15px;letter-spacing:.01em;padding-left:2px;padding-right:2px}}
+/* Portrait phones: the two column career layouts that the older narrow rules missed */
+@media (max-width:600px){
+  .crCols.teams,.crCols.dr,.crCols.fr,.crStack > .crCols.top,.crPhTwo,.crPhGrid{grid-template-columns:1fr}
+  .crTiles{grid-template-columns:1fr 1fr;gap:22px 10px}
+  .crTiles > .wide2{grid-column:1 / -1}
+  .crAwards,.crSlots{grid-template-columns:1fr 1fr}
+  .crDivs{grid-template-columns:1fr}
+  .crCardCols{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body class="onhome">
@@ -1530,6 +1561,7 @@ const lam = c => new THREE.MeshLambertMaterial({color:c});
 const ROUTES = {
   go:      {pts:[[0,70]], end:"stop"},
   seam:    {pts:[[0,3],[0.5,70]], end:"stop"},
+  fade:    {pts:[[1.2,4],[3,14],[3.5,70]], end:"stop"},
   slant:   {pts:[[0,3],[-8,10]], end:"continue"},
   out:     {pts:[[0,10],[10,10.5]], end:"continue"},
   qout:    {pts:[[0,5],[8,5.5]], end:"continue"},
@@ -1576,7 +1608,7 @@ const PLAYS = [
   {name:"QB Draw", folder:"Run", type:"qbrun", form:"gun11", r:{X:"go", SL:"seam", Y:B, Z:"go", RB:B}},
   {name:"Slants", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"slant", SL:"qout", Y:"qout", Z:"slant", RB:"rbCheck"}},
   {name:"Hitches", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"hitch", SL:"hitch", Y:"hitch", Z:"hitch", RB:"rbFlat"}},
-  {name:"Quick Outs", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"qout", SL:"qout", Y:"qout", Z:"qout", RB:B}},
+  {name:"Quick Outs", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"fade", SL:"hitch", Y:"qout", Z:"qout", RB:B}},
   {name:"Mesh", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"drag", Y:"drag6", Z:"curl", RB:"rbSwing"}},
   {name:"Y Stick", folder:"Quick Pass", type:"pass", form:"pistol12", r:{X:"go", U:"flat", Y:"hitch", Z:"qout", RB:B}},
   {name:"Curl Flat", folder:"Standard Pass", type:"pass", form:"gun11", r:{X:"curl", SL:"flat", Y:"flat", Z:"curl", RB:B}},
@@ -1592,7 +1624,7 @@ const PLAYS = [
   {name:"HB Dive", folder:"Run", type:"run", form:"iform21", r:{X:B, Y:B, Z:B, FB:B}, run:{kind:"handoff", hole:0.6}},
   {name:"Counter", folder:"Run", type:"run", form:"pistol12", r:{X:B, U:B, Y:B, Z:B}, run:{kind:"handoff", hole:-3.2}},
   {name:"Zone Motion", folder:"Run", type:"run", form:"gun11", r:{X:B, SL:B, Y:B, Z:B}, run:{kind:"handoff", hole:-1.3}, motion:{key:"SL", toX:6}},
-  {name:"RB Screen", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"go", Y:"drag", Z:"go", RB:"rbScreen"}, screen:1.1},
+  {name:"RB Screen", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"go", Y:"drag", Z:B, RB:"rbScreen"}, screen:1.1},
   {name:"Motion Slants", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"slant", SL:"slant", Y:"qout", Z:"slant", RB:B}, motion:{key:"SL", toX:5}},
   {name:"Stick", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"qout", Y:"hitch", Z:"hitch", RB:"rbFlat"}},
   {name:"Motion Flood", folder:"Standard Pass", type:"pass", form:"gun11", r:{X:"dig", SL:"flat", Y:"out", Z:"go", RB:B}, motion:{key:"SL", toX:7}},
@@ -1602,7 +1634,7 @@ const PLAYS = [
   {name:"Verts Shallow", folder:"Deep Pass", type:"pass", form:"gun11", r:{X:"go", SL:"drag", Y:"seam", Z:"go", RB:B}},
   {name:"Double Post", folder:"Deep Pass", type:"pass", form:"gun11", r:{X:"post", SL:"post", Y:"seam", Z:"go", RB:B}},
   {name:"QB Sneak", folder:"Run", type:"qbrun", form:"iform21", sneak:true, r:{X:B, Y:B, Z:B, FB:B, RB:B}},
-  {name:"Bubble", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"go", SL:"bubble", Y:"seam", Z:"slant", RB:B}},
+  {name:"Bubble", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:B, SL:"bubble", Y:"seam", Z:"slant", RB:B}},
   {name:"Snag", folder:"Quick Pass", type:"pass", form:"gun11", r:{X:"corner", SL:"hitch", Y:"flat", Z:"slant", RB:"rbCheck"}},
   {name:"Sail", folder:"Standard Pass", type:"pass", form:"gun11", r:{X:"go", SL:"out", Y:"flat", Z:"curl", RB:B}},
   {name:"Shallow Cross", folder:"Standard Pass", type:"pass", form:"gun11", r:{X:"dig", SL:"drag", Y:"curl", Z:"go", RB:"rbFlat"}},
@@ -3162,7 +3194,7 @@ function snap(){
   const passive = play.type === "fg" || play.type === "punt" || play.type === "kneel" || play.type === "spike";
   const kind = play.type === "pass" || (play.type === "qbrun" && !play.sneak) || (play.run && play.run.pass) ? "pass" : "run";
   off.forEach(e => {
-    e.hist = []; e.i = 0; e.v = 0; e.engaged = null; e.target = null; e.user = false; e.assign = null;
+    e.hist = []; e.i = 0; e.v = 0; e.engaged = null; e.target = null; e.user = false; e.assign = null; e.stalk = false;
     if (e.mode === "hold") return;
     e.h = Math.PI;
     const key = play.r ? play.r[e.key] : null;
@@ -3171,7 +3203,8 @@ function snap(){
       e.mode = "runpath";
     } else if (key === B){
       e.mode = "block";
-      e.blockKind = kind;
+      e.stalk = (e.key === "X" || e.key === "Z" || e.key === "SL") && playFamily(play) === "screen";
+      e.blockKind = e.stalk ? "run" : kind;
     } else if (key && ROUTES[key]){
       const r = ROUTES[key];
       e.pts = worldPts(e, r);
@@ -3410,7 +3443,7 @@ function throwBall(vel){
   sfxThrow(charge);
   off.forEach(e => { if (e.mode === "block") e.passPro = true; });
   frThrow();
-  if (!curPlay().screen) blockers().forEach(b => { if (b.engaged) release(b, b.engaged); b.mode = "coast"; });
+  if (!curPlay().screen) blockers().forEach(b => { if (b.stalk) return; if (b.engaged) release(b, b.engaged); b.mode = "coast"; });
   defs.forEach(d => { if (d.mode === "rush" || d.mode === "qbchase"){ plantAndGo(d, ball.pos.x, ball.pos.z); d.mode = "chase"; } });
   updateStats();
   charge = 0;
@@ -3462,7 +3495,7 @@ function catchBall(e){
   e.rig.carry.visible = true;
   const screen = !!curPlay().screen;
   if (!screen) blockers().forEach(b => { if (b.engaged) release(b, b.engaged); });
-  off.forEach(o => { if (o !== e) o.mode = "coast"; });
+  off.forEach(o => { if (o !== e && !o.stalk) o.mode = "coast"; });
   if (!screen) ol.forEach(o => { o.mode = "coast"; });
   defs.forEach(d => { plantAndGo(d, e.x, e.z); d.mode = "pursue"; });
   state = "run";
@@ -7076,14 +7109,14 @@ const CONF_NAMES = ["Liberty", "Frontier"], DIV_NAMES = ["East", "North", "South
 const BOWL_NAME = "QB1 Bowl";
 // [abbr, conference, division, primary, secondary]
 const LEAGUE_TEAMS = [
-  ["BUF",0,0,0x00338D,0xC60C30],["MIA",0,0,0x008E97,0xFC4C02],["NE",0,0,0x002244,0xC60C30],["NYJ",0,0,0x125740,0xFFFFFF],
+  ["BUF",0,0,0x00338D,0xC60C30],["MIA",0,0,0x008E97,0xFC4C02],["NE",0,0,0x002244,0xC60C30],["NY2",0,0,0x125740,0xFFFFFF],
   ["BAL",0,1,0x241773,0x9E7C0C],["CIN",0,1,0xFB4F14,0x000000],["CLE",0,1,0x311D00,0xFF3C00],["PIT",0,1,0x101820,0xFFB612],
   ["HOU",0,2,0x03202F,0xA71930],["IND",0,2,0x002C5F,0xFFFFFF],["JAX",0,2,0x006778,0xD7A22A],["TEN",0,2,0x0C2340,0x4B92DB],
-  ["DEN",0,3,0xFB4F14,0x002244],["KC",0,3,0xE31837,0xFFB81C],["LV",0,3,0x000000,0xA5ACAF],["LAC",0,3,0x0080C6,0xFFC20E],
-  ["DAL",1,0,0x003594,0x869397],["NYG",1,0,0x0B2265,0xA71930],["PHI",1,0,0x004C54,0xA5ACAF],["WAS",1,0,0x5A1414,0xFFB612],
+  ["DEN",0,3,0xFB4F14,0x002244],["KC",0,3,0xE31837,0xFFB81C],["LV",0,3,0x000000,0xA5ACAF],["LA1",0,3,0x0080C6,0xFFC20E],
+  ["DAL",1,0,0x003594,0x869397],["NY1",1,0,0x0B2265,0xA71930],["PHI",1,0,0x004C54,0xA5ACAF],["WAS",1,0,0x5A1414,0xFFB612],
   ["CHI",1,1,0x0B162A,0xC83803],["DET",1,1,0x0076B6,0xB0B7BC],["GB",1,1,0x203731,0xFFB612],["MIN",1,1,0x4F2683,0xFFC62F],
   ["ATL",1,2,0xA71930,0x000000],["CAR",1,2,0x0085CA,0x101820],["NO",1,2,0x101820,0xD3BC8D],["TB",1,2,0xD50A0A,0x34302B],
-  ["ARI",1,3,0x97233F,0xFFFFFF],["LAR",1,3,0x003594,0xFFA300],["SF",1,3,0xAA0000,0xB3995D],["SEA",1,3,0x002244,0x69BE28]
+  ["ARI",1,3,0x97233F,0xFFFFFF],["LA2",1,3,0x003594,0xFFA300],["SF",1,3,0xAA0000,0xB3995D],["SEA",1,3,0x002244,0x69BE28]
 ];
 const POS_ATTRS = {QB:["arm", "acc"], WR:["spd","hnd","rte"], TE:["spd","hnd","rte"], RB:["spd","elu","hnd"], OL:["pbk","rbk"], K:["leg","acc"],
   DL:["prs","rst"], LB:["cov","tkl"], CB:["spd","cov","bal"], S:["spd","cov","bal"]};
@@ -7143,6 +7176,10 @@ function P(id){ return car.L.pl[id]; }
 function avgAttr(p){ const k = POS_ATTRS[p.pos]; return k.reduce((s, x) => s + p.a[x], 0) / k.length; }
 function starsFromAvg(avg){ return clamp(1 + Math.floor((avg - 3) / 1.5), 1, 5); }
 function starsOf(p){ return starsFromAvg(avgAttr(p)); }
+// How far past his current ratings a player can still grow, in attribute points. Young players have the most room
+function potGap(age, r){ return age <= 22 ? 1.5 + r * 3 : age <= 24 ? 1 + r * 2.5 : age <= 26 ? 0.5 + r * 1.5 : age <= 27 ? r : 0; }
+// The star level he can reach; never shown below where he is now. Past 28 nobody grows, so his ceiling is where he is
+function potStars(p){ return p.age >= 29 ? starsOf(p) : Math.max(starsOf(p), starsFromAvg(p.pot === undefined ? avgAttr(p) : p.pot)); }
 function traitPool(pos){
   if (pos === "QB") return [["winner", 4], ["spotlight", 3], ["loyal", 2]];
   if (pos === "OL") return [["protector", 4], ["winner", 2], ["loyal", 2], ["spotlight", 1]];
@@ -7166,7 +7203,7 @@ function newStar(pos, stars, age, team){
   keys.forEach(k => { a[k] = clamp(Math.round(center + crGauss() * 0.9), 1, 10); });
   const p = {id:car.L.nid++, n:crPick(FIRST) + " " + crPick(LAST), pos, age, a, tr:crWPick(traitPool(pos)), mo:60, yrs:cri(1, 4), tm:team,
     inj:0, num:0, s:blankStarStats(), sh:[], dg:0, pb:0};
-  p.pot = clamp(avgAttr(p) + (age <= 24 ? 0.5 + crRand() * 2.5 : age <= 27 ? crRand() * 1 : 0), 1, 10);
+  p.pot = clamp(avgAttr(p) + potGap(age, crRand()), 1, 10);
   if (END_POS.includes(pos)) p.end = newEndurance(age);
   if (pos === "RB") p.vis = newVision();
   p.num = newNumber(pos, team);
@@ -7436,6 +7473,17 @@ function upgradeCareer(c){
   // Older saves: news strings had no week, and GM trades came one or two a season
   c.L.news = (c.L.news || []).filter(n => n && typeof n === "object");
   if (c.L.gmWeeks && c.L.gmWeeks.length > 1) c.L.gmWeeks = c.L.gmWeeks.slice(0, 1);
+  // Older saves gave young players little room to grow: open up their potential once, never lowering anyone's
+  if (!c.flags.pot2){
+    Object.values(c.L.pl).forEach(p => {
+      const k = POS_ATTRS[p.pos]; if (!k) return;
+      const avg = k.reduce((s, x) => s + p.a[x], 0) / k.length;
+      if (p.pot === undefined) p.pot = avg;
+      p.pot = clamp(Math.max(p.pot, avg + potGap(p.age, ((p.id * 37) % 100) / 100)), 1, 10);
+    });
+    if (c.L.off && c.L.off.cls) c.L.off.cls.forEach(x => { if (x.pot !== undefined && x.a){ const v = Object.values(x.a), avg = v.reduce((s, y) => s + y, 0) / v.length; x.pot = clamp(Math.max(x.pot, avg + 1 + ((x.c * 53) % 100) / 100 * 4), 1, 10); } });
+    c.flags.pot2 = true;
+  }
   return c;
 }
 function carLoad(){
@@ -8534,8 +8582,10 @@ function crAging(){
     POS_ATTRS[p.pos].forEach(k => {
       let d = 0;
       const r = crRand();
-      if (p.age <= 25){ if (p.a[k] < p.pot) d = r < 0.5 ? 1 : 0; }
-      else if (p.age <= 28) d = r < 0.15 && p.a[k] < p.pot + 1 ? 1 : r > 0.85 ? -1 : 0;
+      // Young players grow fast toward their potential; a big jump of two is possible early on
+      if (p.age <= 23){ if (p.a[k] < p.pot) d = Math.min(r < 0.08 ? 2 : r < 0.6 ? 1 : 0, Math.ceil(p.pot) - p.a[k]); }
+      else if (p.age <= 25){ if (p.a[k] < p.pot) d = r < 0.45 ? 1 : 0; }
+      else if (p.age <= 28) d = r < 0.15 && p.a[k] < p.pot ? 1 : r > 0.85 ? -1 : 0;
       else if (p.age <= 30) d = r < 0.35 ? -1 : 0;
       else if (p.age <= 32) d = r < 0.6 ? -1 : 0;
       else d = r < 0.8 ? -1 : 0;
@@ -8641,7 +8691,7 @@ function crDraftSetup(){
     const keys = POS_ATTRS[pos], center = 3.7 + 1.5 * (st - 1), a = {};
     keys.forEach(k => { a[k] = clamp(Math.round(center + crGauss() * 0.8), 1, 10); });
     const avg = keys.reduce((s, k) => s + a[k], 0) / keys.length;
-    const pot = clamp(avg + 0.5 + crRand() * 3.5, 1, 10), ps = starsFromAvg(pot);
+    const pot = clamp(avg + 1 + crRand() * 4, 1, 10), ps = starsFromAvg(pot);
     const lo = Math.max(1, ps - cri(0, 1)), hi = Math.min(5, Math.max(ps, lo + cri(1, 2)));
     off.cls.push({c:i, n:crPick(FIRST) + " " + crPick(LAST), pos, age:cri(21, 22), a, pot, lo, hi, tr:crWPick(traitPool(pos)), by:-1, sc:false, end:END_POS.includes(pos) ? newEndurance(21) : undefined, vis:pos === "RB" ? newVision() : undefined});
   }
@@ -9332,30 +9382,31 @@ function playerCardHtml(key){
   if (!p) return '<p class="crDim">Player not found</p>' + close;
   const side = isOffPos(p.pos) ? "off" : "def";
   const potKnown = prospect ? p.sc : p.rk && p.rk.lo;
-  const potStars = prospect ? (p.sc ? draftPot(p) : 0) : potKnown ? p.rk.lo : 0;
+  const mine = !prospect && p.tm === myTeam() && p.tm >= 0;
+  const potStarsN = prospect ? (p.sc ? draftPot(p) : 0) : mine ? potStars(p) : potKnown ? p.rk.lo : 0;
   const rows = POS_ATTRS[p.pos].map(k => [ATTR_NAMES[k], p.a[k]]);
   if (p.vis !== undefined) rows.push(["Vision", p.vis]);
   if (p.end !== undefined) rows.push(["Endurance", p.end]);
   const nowStars = prospect ? draftStars(p) : starsOf(p);
   const head = '<div class="crCardHead">' + (prospect ? '<span class="crDim">Draft prospect</span>' : p.tm >= 0 ? chip(p.tm) : '<span class="crDim">Free agent</span>') +
     '<span class="crPos ' + side + '">' + p.pos + '</span>' + (p.num ? '<span>#' + p.num + '</span>' : '') + '<span>Age ' + p.age + '</span>' + stars(nowStars, side) + '</div>';
-  const info = [["Trait", TRAIT_INFO[p.tr] ? TRAIT_INFO[p.tr][0] : ""], ["Ceiling", potStars ? starStr(potStars) : prospect ? "Scout to find out" : "Unknown"]];
+  const info = [["Trait", TRAIT_INFO[p.tr] ? TRAIT_INFO[p.tr][0] : ""], ["Ceiling", potStarsN ? {h:stars(potStarsN, "pot")} : prospect ? "Scout to find out" : "Unknown"]];
   if (!prospect){
     if (p.tm >= 0) info.push(["Morale", p.mo + "% · " + moraleBand(p.mo)]);
     info.push(["Contract", Math.max(p.yrs, 0) + (p.yrs === 1 ? " year" : " years")]);
     if (p.inj) info.push(["Injury", p.inj >= 99 ? "Out for the season" : p.inj + " wk"]);
   }
   const stats = prospect ? '' : '<h4 class="crSub">This season</h4><div class="crStatRow">' + statPairs(p).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>';
-  return '<h3 class="crL">' + esc(p.n) + '</h3>' + head + '<div class="crCardCols"><div>' + attrBars(rows) + '</div><div class="crInfo">' + info.map(([k, v]) => '<div><span>' + k + '</span><b>' + esc(String(v)) + '</b></div>').join("") + '</div></div>' + stats + close;
+  return '<h3 class="crL">' + esc(p.n) + '</h3>' + head + '<div class="crCardCols"><div>' + attrBars(rows) + '</div><div class="crInfo">' + info.map(([k, v]) => '<div><span>' + k + '</span><b>' + (v && v.h ? v.h : esc(String(v))) + '</b></div>').join("") + '</div></div>' + stats + close;
 }
 // ---------- Roster, league, schedule, office, career ----------
 function rosterTable(t, compact){
   const order = OFF_POS.concat(DEF_POS);
-  const rs = roster(t).sort((a, b) => order.indexOf(a.pos) - order.indexOf(b.pos));
+  const rs = roster(t).sort((a, b) => order.indexOf(a.pos) - order.indexOf(b.pos)), mine = t === myTeam();
   if (!rs.length) return '<p class="crDim">No stars</p>';
-  return '<div class="crScroll"><table class="crT roster"><thead><tr><th></th><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th>Ratings</th>' + (compact ? '' : '<th>Season</th><th>Age</th><th>Yrs</th><th>Trait</th><th>Status</th>') + '</tr></thead><tbody>' +
-    rs.map(p => '<tr><td>' + face(p.mo) + '</td><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + (p.rk && p.rk.lo && p.age <= 23 ? ' <span class="crDim">ceiling ' + potRange(p.rk.lo, p.rk.hi) + '</span>' : '') + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + attrTags(p) + '</td>' +
-      (compact ? '' : '<td class="crStatC">' + statLine(p) + '</td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td>' + traitBtn(p.tr) + '</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Season" : p.inj + " wk") + '</span>' : '<span class="crGood">OK</span>') + '</td>') + '</tr>').join("") + '</tbody></table></div>';
+  return '<div class="crScroll"><table class="crT roster"><thead><tr>' + (mine ? '' : '<th></th>') + '<th>#</th><th>Name</th><th>Pos</th><th>Rating</th>' + (mine ? '<th>Trait</th><th>Morale</th>' : '') + '<th>Ratings</th>' + (compact ? '' : '<th>Season</th><th>Age</th><th>Yrs</th>' + (mine ? '' : '<th>Trait</th>') + '<th>Status</th>') + '</tr></thead><tbody>' +
+    rs.map(p => '<tr>' + (mine ? '' : '<td>' + face(p.mo) + '</td>') + '<td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + (!mine && p.rk && p.rk.lo && p.age <= 23 ? ' <span class="crDim">ceiling ' + potRange(p.rk.lo, p.rk.hi) + '</span>' : '') + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td>' + (mine ? '<td>' + traitBtn(p.tr) + '</td><td class="crMo">' + face(p.mo) + p.mo + '%</td>' : '') + '<td>' + attrTags(p) + '</td>' +
+      (compact ? '' : '<td class="crStatC">' + statLine(p) + '</td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td>' + (mine ? '' : '<td>' + traitBtn(p.tr) + '</td>') + '<td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Season" : p.inj + " wk") + '</span>' : '<span class="crGood">OK</span>') + '</td>') + '</tr>').join("") + '</tbody></table></div>';
 }
 function rosterHtml(){
   const t = myTeam();
@@ -9532,7 +9583,8 @@ function offseasonHtml(){
         return '<tr><td>' + face(p.mo) + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + p.age + '</td><td>' +
           (p.mo < 25 ? '<span class="crBad">Leaving</span>' : crBtn("Keep " + ICON.bolt + extendCost(p), "convince", ' data-i="' + id + '"' + (car.qb.clout < extendCost(p) ? " disabled" : ""), "sm")) + '</td></tr>'; }).join("") + '</tbody></table>'
         : (off.ext.length ? '' : '<p class="crDim">None</p>'));
-    body = '<div class="crCols"><div class="crCol">' + deal + '</div><div class="crCol">' + fillPanel("Expiring", exp) + '</div></div>';
+    body = crIsPhone() ? '<div class="crStack">' + deal + fillPanel("Expiring", exp, "wide") + '</div>'
+      : '<div class="crCols"><div class="crCol">' + deal + '</div><div class="crCol">' + fillPanel("Expiring", exp) + '</div></div>';
   } else if (step === "draft"){
     const mine = car.L.tm[myTeam()].st.length, me = myTeam(), D = DRAFT_COST;
     off.pick = off.pick || 0; off.log = off.log || [];
@@ -9771,8 +9823,8 @@ function rosterPhone(){
   else if (!rs.length) body = panel("Stars", '<p class="crDim">No stars</p>');
   else if (sub === "deals") body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>Name</th><th>Pos</th><th>Age</th><th>Yrs</th><th>Trait</th><th>Mood</th></tr></thead><tbody>' +
     rs.map(p => '<tr><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + p.age + '</td><td>' + Math.max(p.yrs, 0) + '</td><td>' + traitBtn(p.tr) + '</td><td>' + face(p.mo) + '</td></tr>').join("") + '</tbody></table>');
-  else body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th></th></tr></thead><tbody>' +
-    rs.map(p => '<tr><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Out" : p.inj + " wk") + '</span>' : '') + '</td></tr>').join("") + '</tbody></table>' +
+  else body = panel("Stars " + rs.length + " / 6", '<table class="crT tight crPhT"><thead><tr><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th>Trait</th><th>Morale</th><th></th></tr></thead><tbody>' +
+    rs.map(p => '<tr><td class="crNumC">' + p.num + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + traitBtn(p.tr) + '</td><td class="crMo">' + face(p.mo) + p.mo + '%</td><td>' + (p.inj ? '<span class="crBad">' + (p.inj >= 99 ? "Out" : p.inj + " wk") + '</span>' : '') + '</td></tr>').join("") + '</tbody></table>' +
     '<p class="crDim crPhHint">Tap a name for his full card</p>');
   return '<div class="crStack">' + subSeg("roster", PH_ROSTER) + body + '</div>';
 }
@@ -9842,7 +9894,18 @@ function tipText(k){
   return ["", ""];
 }
 // ---------- QB1 Bowl champions: a pixel art scene with fireworks, made to be screenshotted ----------
-// Drawn at 256 x 144 and blown up with hard pixel edges, like an old console screen
+// Drawn small and blown up with hard pixel edges, like an old console screen. The drawing matches the screen's shape:
+// 144 pixels tall on wide screens, 256 wide on tall ones, so it fills the screen without stretching
+let CHW = 256, CHH = 144, CHT = 0, CHB = 0;
+function champDims(){
+  const a = Math.max(0.3, (innerWidth || 1) / Math.max(1, innerHeight || 1));
+  let W = Math.round(144 * a), H = 144;
+  if (W < 256){ W = 256; H = Math.min(640, Math.round(256 / a)); }
+  W = Math.min(W, 520);
+  CHW = W; CHH = H;
+  // Extra height mostly becomes sky for the fireworks; the rest goes to the field
+  CHT = Math.round((H - 144) * 0.6); CHB = H - 144 - CHT;
+}
 const PX5 = {
   A:"01110100011000111111100011000110001", B:"11110100011000111110100011000111110", C:"01110100011000010000100001000101110",
   D:"11110100011000110001100011000111110", E:"11111100001000011110100001000011111", F:"11111100001000011110100001000010000",
@@ -9864,7 +9927,7 @@ const PX3 = {"0":"111101101101111","1":"010110010010111","2":"111001111100111","
 function champText(g, txt, x, y, sc, col, shadow){
   const t = String(txt).toUpperCase();
   const w = t.length * 6 * sc - sc;
-  if (x === null) x = Math.round((256 - w) / 2);
+  if (x === null) x = Math.round((CHW - w) / 2);
   const draw = (c, ox, oy) => {
     g.fillStyle = c;
     [...t].forEach((ch, i) => {
@@ -9888,38 +9951,42 @@ function champSprite(g, map, x, y, pal, sc){
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++){ const k = map[r][c]; if (k === ".") continue; g.fillStyle = pal[k] || "#f0f0f0"; g.fillRect(x + c * sc, y + r * sc, sc, sc); }
 }
 function champBackdrop(T, opp){
-  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 144;
+  const W = CHW, H = CHH, o = CHT, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), P = hexStr(T.p), S = hexStr(T.s);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // Night sky in three flat bands
-  [["#070d18", 0, 16], ["#0b1526", 16, 16], ["#0f1d33", 32, 14]].forEach(([c, y, h]) => { g.fillStyle = c; g.fillRect(0, y, 256, h); });
+  [["#070d18", 0, 16 + o], ["#0b1526", 16 + o, 16], ["#0f1d33", 32 + o, 14]].forEach(([c, y, h]) => { g.fillStyle = c; g.fillRect(0, y, W, h); });
   // Light towers
-  [[4, 46], [237, 46]].forEach(([lx, ly]) => { g.fillStyle = "#3a4656"; g.fillRect(lx + 6, 32, 2, 14); for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++){ g.fillStyle = (r + c) % 2 ? "#fff6c8" : "#ffe27a"; g.fillRect(lx + c * 3, 24 + r * 3, 2, 2); } });
+  [[4, 46], [W - 19, 46]].forEach(([lx]) => { g.fillStyle = "#3a4656"; g.fillRect(lx + 6, 32 + o, 2, 14); for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++){ g.fillStyle = (r + c) % 2 ? "#fff6c8" : "#ffe27a"; g.fillRect(lx + c * 3, 24 + o + r * 3, 2, 2); } });
   // The crowd: rows of fans in your colors, everyone else in the dark
-  for (let y = 46; y < 84; y++){
-    g.fillStyle = y % 4 === 0 ? "#141c28" : "#1a2433"; g.fillRect(0, y, 256, 1);
-    for (let x = (y % 2); x < 256; x += 2){
+  for (let y = 46 + o; y < 84 + o; y++){
+    g.fillStyle = y % 4 === 0 ? "#141c28" : "#1a2433"; g.fillRect(0, y, W, 1);
+    for (let x = (y % 2); x < W; x += 2){
       const r = rnd();
       if (r < 0.5) continue;
       g.fillStyle = r < 0.64 ? P : r < 0.74 ? S : r < 0.8 ? "#f0f0f0" : r < 0.9 ? ["#e0b48c", "#a8714a", "#6b4428", "#f1c9a5"][Math.floor(rnd() * 4)] : "#30394a";
       g.fillRect(x, y, 1, 1);
     }
   }
-  g.fillStyle = "#0d1219"; g.fillRect(0, 82, 256, 2);
+  g.fillStyle = "#0d1219"; g.fillRect(0, 82 + o, W, 2);
   // The field, with yard lines running toward the far end zone
-  for (let y = 84; y < 144; y++){ g.fillStyle = Math.floor((y - 84) / 6) % 2 ? "#2c7a33" : "#33883a"; g.fillRect(0, y, 256, 1); }
-  g.fillStyle = "#e9f1ea"; g.fillRect(0, 84, 256, 1);
-  for (let k = -6; k <= 6; k++) for (let y = 85; y < 144; y += 1){ const x = Math.round(128 + k * (14 + (y - 84) * 0.9)); if (x >= 0 && x < 256 && y % 2) { g.fillStyle = "rgba(233,241,234,.55)"; g.fillRect(x, y, 1, 1); } }
+  const f = 84 + o;
+  for (let y = f; y < H; y++){ g.fillStyle = Math.floor((y - f) / 6) % 2 ? "#2c7a33" : "#33883a"; g.fillRect(0, y, W, 1); }
+  g.fillStyle = "#e9f1ea"; g.fillRect(0, f, W, 1);
+  const kn = Math.ceil(W / 28) + 1;
+  for (let k = -kn; k <= kn; k++) for (let y = f + 1; y < H; y += 1){ const x = Math.round(W / 2 + k * (14 + (y - f) * 0.9)); if (x >= 0 && x < W && y % 2) { g.fillStyle = "rgba(233,241,234,.55)"; g.fillRect(x, y, 1, 1); } }
   return cv;
 }
 let champAnim = null;
 function champHtml(){
-  return '<div class="crChampFx" data-cr="champtap"><canvas id="crChampCv" width="256" height="144"></canvas>' +
+  return '<div class="crChampFx" data-cr="champtap"><canvas id="crChampCv"></canvas>' +
     '<div class="crChampBtns">' + crBtn("Hide buttons", "champhide", "", "sm") + goBtn("Continue", "champdone") + '</div></div>';
 }
-function champStart(){
+function champStart(again){
   const cv = $("crChampCv"); if (!cv) return;
   if (champAnim) cancelAnimationFrame(champAnim.raf);
+  champDims(); cv.width = CHW; cv.height = CHH;
+  const W = CHW, H = CHH, o = CHT, fy = 98 + o + Math.round(CHB * 0.35);
   const g = cv.getContext("2d"), me = myTeam(), T = car.L.tm[me], p = car.post, O = car.L.tm[p.opp];
   const P = hexStr(T.p), S = hexStr(T.s), num = makeTeam({name:T.ab, p:T.p, s:T.s}).number;
   const back = champBackdrop(T, O);
@@ -9929,7 +9996,7 @@ function champStart(){
   const parts = []; let t = 0, next = 0;
   const cols = [P, S, "#f2b33d", "#ffffff", "#ff6b6b", "#63c7ff"];
   const burst = () => {
-    const x = 24 + Math.random() * 208, y = 8 + Math.random() * 34, c1 = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)];
+    const x = 24 + Math.random() * (W - 48), y = 8 + Math.random() * (34 + o), c1 = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)];
     for (let i = 0; i < 44; i++){ const a = i / 44 * Math.PI * 2, v = 26 + Math.random() * 20; parts.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:1 + Math.random() * 0.4, c:i % 2 ? c1 : c2}); }
   };
   const frame = now => {
@@ -9939,18 +10006,18 @@ function champStart(){
     // Fireworks behind the crowd line, in chunky pixels with a trail
     for (let i = parts.length - 1; i >= 0; i--){
       const q = parts[i]; q.vy += 18 * dt; q.vx *= 0.985; q.vy *= 0.985; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt * 0.8;
-      if (q.life <= 0 || q.y > 82){ parts.splice(i, 1); continue; }
+      if (q.life <= 0 || q.y > 82 + o){ parts.splice(i, 1); continue; }
       g.globalAlpha = Math.min(1, q.life); g.fillStyle = q.c; g.fillRect(Math.round(q.x), Math.round(q.y), 2, 2);
       g.globalAlpha = Math.min(1, q.life) * 0.4; g.fillRect(Math.round(q.x - q.vx * 0.04), Math.round(q.y - q.vy * 0.04), 1, 1);
       g.globalAlpha = 1;
     }
     // Camera flashes in the stands
     g.fillStyle = "#ffffff";
-    for (let k = 0; k < 3; k++) if (Math.random() < 0.5) g.fillRect(Math.floor(Math.random() * 256), 46 + Math.floor(Math.random() * 36), 1, 1);
+    for (let k = 0; k < 3; k++) if (Math.random() < 0.5) g.fillRect(Math.floor(Math.random() * W), 46 + o + Math.floor(Math.random() * 36), 1, 1);
     // The team celebrating, the middle one lifting the trophy; arms pump a little
     const bob = i => Math.round(Math.sin(t * 6 + i * 1.7) * 1.5);
     [[-44, 1], [-14, 0], [16, 2]].forEach(([dx, si], i) => {
-      const x = 128 + dx, y = 98 + bob(i) + (i === 1 ? -5 : 0);
+      const x = Math.round(W / 2) + dx, y = fy + bob(i) + (i === 1 ? -5 : 0);
       champSprite(g, CH_PLAYER_S, x, y, {s:skins[si], j:P, h:P, t:S, o:shade(P, 0.55), p:"#eef1f4", k:P, b:"#1b1b1b"}, 2);
       const digits = [...nums[i]].slice(0, 2), w = digits.length * 8 - 2, nx = x + Math.round((28 - w) / 2);
       g.fillStyle = num;
@@ -9961,22 +10028,24 @@ function champStart(){
     champText(g, BOWL_NAME + " champions!", null, 5, 2, "#f2b33d", "#3a2206");
     champText(g, car.L.year + " " + cityOf(me), null, 24, 1, "#ffffff", "#0a0f16");
     champText(g, T.ab + " " + p.my + " - " + p.them + " " + O.ab, null, 34, 1, "#ffe27a", "#0a0f16");
-    champText(g, "#" + car.qb.num + " " + car.qb.name, 4, 136, 1, "#ffffff", "#0a0f16");
+    champText(g, "#" + car.qb.num + " " + car.qb.name, 4, H - 8, 1, "#ffffff", "#0a0f16");
     champAnim.raf = requestAnimationFrame(frame);
   };
   champAnim = {raf:requestAnimationFrame(frame), last:0};
-  try { sfxJingle("win"); setTimeout(() => sfxJingle("level"), 1400); } catch (e) {}
+  if (!again) try { sfxJingle("win"); setTimeout(() => sfxJingle("level"), 1400); } catch (e) {}
 }
+// Turning the phone or resizing the window redraws the scene in the new shape
+addEventListener("resize", () => { if (champAnim && $("crChampCv")) champStart(true); });
 function champStop(){ if (champAnim){ cancelAnimationFrame(champAnim.raf); champAnim = null; } }
 
 function shade(hex, k){ const n = parseInt(hex.slice(1), 16), f = v => Math.round(v * k); return "rgb(" + f(n >> 16 & 255) + "," + f(n >> 8 & 255) + "," + f(n & 255) + ")"; }
 
 
 // ---------- Your league: the 32 teams every mode picks from, editable in Settings ----------
-const LEAGUE_CITY = ["Buffalo", "Miami", "New England", "New York J", "Baltimore", "Cincinnati", "Cleveland", "Pittsburgh",
-  "Houston", "Indianapolis", "Jacksonville", "Tennessee", "Denver", "Kansas City", "Las Vegas", "Los Angeles C",
-  "Dallas", "New York G", "Philadelphia", "Washington", "Chicago", "Detroit", "Green Bay", "Minnesota",
-  "Atlanta", "Carolina", "New Orleans", "Tampa Bay", "Arizona", "Los Angeles R", "San Francisco", "Seattle"];
+const LEAGUE_CITY = ["Buffalo", "Miami", "New England", "New York 2", "Baltimore", "Cincinnati", "Cleveland", "Pittsburgh",
+  "Houston", "Indianapolis", "Jacksonville", "Tennessee", "Denver", "Kansas City", "Las Vegas", "Los Angeles 1",
+  "Dallas", "New York 1", "Philadelphia", "Washington", "Chicago", "Detroit", "Green Bay", "Minnesota",
+  "Atlanta", "Carolina", "New Orleans", "Tampa Bay", "Arizona", "Los Angeles 2", "San Francisco", "Seattle"];
 function leagueTeam(i){
   const d = LEAGUE_TEAMS[i], e = (settings.league || {})[i] || {};
   return {i, ab:e.ab || d[0], city:e.city || LEAGUE_CITY[i], p:e.p !== undefined ? e.p : d[3], s:e.s !== undefined ? e.s : d[4], cf:d[1], dv:d[2]};
@@ -11222,10 +11291,10 @@ pbApply();
 const SIMPLE_PLAYS = ["HB Dive", "Toss", "Slants", "Hitches", "Quick Outs", "Curl Flat", "Stick", "Mesh", "RB Screen", "Four Verticals"];
 function simplePlays(){ return SIMPLE_PLAYS.map(n => PLAYS.findIndex(p => p.orig === n)).filter(i => i >= 0); }
 // Route trees: what a tap cycles through, by position
-const WR_TREE = ["hitch", "slant", "qout", "out", "curl", "drag", "dig", "cross", "post", "corner", "seam", "go", B];
+const WR_TREE = ["hitch", "slant", "qout", "out", "curl", "drag", "dig", "cross", "post", "corner", "seam", "fade", "go", B];
 const RB_TREE = ["rbCheck", "rbFlat", "rbSwing", "rbWheel", B];
 const ROUTE_NAMES = {hitch:"Hitch", slant:"Slant", qout:"Quick out", out:"Out", curl:"Curl", drag:"Drag", drag6:"Drag", dig:"Dig", cross:"Cross", post:"Post", corner:"Corner",
-  seam:"Seam", go:"Go", block:"Block", rbCheck:"Check", rbFlat:"Flat", rbSwing:"Swing", rbWheel:"Wheel", flat:"Flat", swheel:"Wheel", bubble:"Bubble", rbScreen:"Screen", postCorner:"Post corner"};
+  seam:"Seam", fade:"Fade", go:"Go", block:"Block", rbCheck:"Check", rbFlat:"Flat", rbSwing:"Swing", rbWheel:"Wheel", flat:"Flat", swheel:"Wheel", bubble:"Bubble", rbScreen:"Screen", postCorner:"Post corner"};
 const PB_FOLDERS = ["Quick Pass", "Standard Pass", "Deep Pass", "Run"];
 let pbFolder = "Quick Pass", pbSel = -1;
 function pbRoutable(p){ return p.type === "pass" && !p.fakeOf && !p.screen; }
@@ -12110,7 +12179,7 @@ function adaptLevel(){
 }
 // Route families: what kind of throw hurt them
 const RGROUP = {curl:"settle", hitch:"settle", qout:"settle", out:"settle", rbCheck:"settle",
-  go:"vert", seam:"vert", post:"vert", corner:"vert", rbWheel:"vert", swheel:"vert", postCorner:"vert",
+  go:"vert", fade:"vert", seam:"vert", post:"vert", corner:"vert", rbWheel:"vert", swheel:"vert", postCorner:"vert",
   slant:"cross", dig:"cross", drag:"cross", drag6:"cross", cross:"cross",
   flat:"flat", rbFlat:"flat", rbSwing:"flat", rbScreen:"flat", bubble:"flat"};
 // Calls that take each family away

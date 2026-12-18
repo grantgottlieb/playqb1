@@ -3,6 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Google Analytics 4: paste your Measurement ID below. It only runs on playqb1.com, so local testing stays out of your numbers. -->
+<script>
+window.GA_ID = "G-XL1CE74D1T";
+(function(){
+  var id = window.GA_ID;
+  if (!/^G-[A-Z0-9]+$/.test(id) || id === "G-XXXXXXXXXX") return;
+  if (!/(^|\.)playqb1\.com$/.test(location.hostname)) return;
+  var s = document.createElement("script");
+  s.async = true;
+  s.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+  document.head.appendChild(s);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag("js", new Date());
+  window.gtag("config", id);
+})();
+</script>
 <title>PlayQB1</title>
 <meta name="description" content="Step under center in first person. Read real coverages, beat the blitz, and play your friends online. Quarterback football right in your browser.">
 <meta name="theme-color" content="#0b1117">
@@ -1522,6 +1539,8 @@ body.easyThrow [data-hard]{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+// Analytics events: does nothing until Google Analytics has loaded, and never breaks the game
+function track(name, params){ try { if (window.gtag) window.gtag("event", name, params || {}); } catch (e){} }
 (function(){
 "use strict";
 
@@ -4578,7 +4597,11 @@ function goNext(n){
   if (n.final && fr) frRecordFinal();
   if (n.final) clearSave();
   if (n.final && olGame && olGame.myTurn){ olGame.myTurn = false; olSave(gameSnapshot("final"), false, null, true); }
-  if (n.final){ showSideline("final"); showBreak("final"); }
+  if (n.final){
+    track("game_end", {game_kind:gameKind(), points_for:stats.pts, points_against:oppPts,
+      result:mp ? "n/a" : stats.pts > oppPts ? "win" : stats.pts < oppPts ? "loss" : "tie"});
+    showSideline("final"); showBreak("final");
+  }
   else if (n.half){ showSideline("half"); showBreak("half"); }
   else if (n.kick){
     const recv = n.user !== undefined ? "user" : "opp";
@@ -4621,7 +4644,9 @@ function newGame(){
   if (mp) mpLoad();
   updateBoard();
   startIntro();
+  track("game_start", {game_kind:gameKind(), difficulty:settings.diff});
 }
+function gameKind(){ return olGame ? "online" : fr ? "career" : mp ? "local_2p" : mode === "tutorial" ? "tutorial" : "quick"; }
 
 // ---------- Cinematics: flyover, coin toss, kickoffs, aerials, fades ----------
 let cine = null, tdFocus = null, pitchGoal = null, tdFocusT = 0;
@@ -5837,6 +5862,7 @@ function goHome(){
   setupMenuScene();
 }
 function startTutorial(){
+  track("tutorial_start");
   leaveMultiplayer();
   enterMode("tutorial");
   started = true;
@@ -6175,6 +6201,7 @@ $("pOnlineSetup").addEventListener("click", async e => {
         ? await sb.rpc("create_game", {p_opts:st.opts, p_team:st.team})
         : await sb.rpc("join_game", {p_code:st.code, p_team:st.team});
       if (r.error) throw r.error;
+      track(a === "create" ? "online_game_create" : "online_game_join");
       showOnlineCode(r.data, a === "create");
     } catch (err){
       $("olSetupMsg").textContent = olErr(err);
@@ -7806,6 +7833,7 @@ function updateStarIcons(){
 
 // ---------- Creating a career ----------
 function crCreate(name, num, dff){
+  track("career_create", {difficulty:dff});
   car = {v:1, rng:(Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, diff:dff, opts:{qlen:120, chew:true, warn:60, shake:true},
     cards:[], cool:{}, flags:{}, inGame:null, post:null, log:null,
     qb:{name, num, age:22, team:-1, yrs:4, clout:10, res:0, seasons:0, zeroWeeks:0, shopping:false, pick:1,
@@ -10257,6 +10285,7 @@ async function msOnlineGo(btn){
     const team = {name:st.team.name, p:st.team.p, s:st.team.s, toss:st.team.toss || "defer", plan:st.team.plan};
     const r = create ? await sb.rpc("create_game", {p_opts:st.opts, p_team:team}) : await sb.rpc("join_game", {p_code:st.code, p_team:team});
     if (r.error) throw r.error;
+    track(create ? "online_game_create" : "online_game_join");
     ms = null;
     showOnlineCode(r.data, create);
   } catch (err){
