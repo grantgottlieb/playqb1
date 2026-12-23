@@ -1180,6 +1180,25 @@ body.easyThrow [data-hard]{display:none}
   .crDivs{grid-template-columns:1fr}
   .crCardCols{grid-template-columns:1fr}
 }
+/* Choice results: a quiet note that drifts up and fades */
+.crGain{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:75;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;font-family:'Barlow Condensed',sans-serif;animation:crGainUp 2.6s ease-out forwards}
+.crGain span{background:rgba(8,20,38,.94);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 12px;font-weight:800;font-size:17px;letter-spacing:.03em;color:#e7edf6;white-space:nowrap}
+.crGain span.big{font-size:22px;color:#f2b33d}
+.crGain span.big.dn{color:#ff7a7a}
+.crGain span.up{color:#4fd38a}
+.crGain span.dn{color:#ff9a9a}
+.crGain span.big.up{color:#f2b33d}
+.crGain span.bet{color:#9cc8ff}
+.crGain svg{width:16px;height:16px;vertical-align:-2px;margin-right:3px}
+@keyframes crGainUp{0%{opacity:0;transform:translate(-50%,10px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1;transform:translate(-50%,-14px)}100%{opacity:0;transform:translate(-50%,-26px)}}
+@media (prefers-reduced-motion:reduce){.crGain{animation:crGainFade 2.6s linear forwards}@keyframes crGainFade{0%,80%{opacity:1}100%{opacity:0}}}
+/* Contracts */
+.crDealTxt{font-size:18px;margin:0 0 10px;line-height:1.3}
+.crDealYrs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.crKeepPick{display:inline-flex;gap:6px}
+.crKeepPick .crB:not(.on){opacity:.75}
+.crSmall{font-size:15px;margin:8px 0 0}
+.crCtr{text-align:center;margin:4px 0 0}
 </style>
 </head>
 <body class="onhome">
@@ -2407,24 +2426,52 @@ function settle(r){
   return finishClock(note);
 }
 let cpuTimeoutNote = "", pendingTimeoutCard = false;
-// When the defense stops the clock on its own: the CPU when trailing late, or a multiplayer defense on auto timeouts
-// Timeouts only when they can still win the defense the ball back with time to use it
+// Smart defensive timeouts, for the CPU and for a multiplayer defense on auto timeouts.
+// Everything scales with quarter length, so a 2 minute quarter is handled differently from an 8 minute one.
+// The question each time: if the offense bleeds the clock from here, does the defense's own offense still get
+// enough time back to do what it needs? If not, stop the clock now while a timeout still buys a full snap's worth.
+const TO_GAP = 30;   // seconds a running clock loses between snaps when the offense wants it gone
+function scoreTime(){ return clamp(Math.round(gOpt("qlen") * 0.3), 30, 70); }   // one hurry up scoring drive
+// The CPU offense in a hurry: only stop the clock when the yards still needed won't fit in the time left.
+// Q4 field goal range is enough when three points ties or wins; the last timeout is kept for the final snaps
+function oppNeedsTimeout(yardsLeft, margin){
+  const fgOk = quarter === 2 || (margin >= -3 && margin <= 0);
+  const target = fgOk ? 30 : 0;
+  const plays = Math.max(1, Math.ceil(Math.max(0, yardsLeft - target) / 7));
+  const needed = plays * 18 + 8;
+  if (gameClock > needed * 1.25) return false;
+  if (oppTimeouts === 1 && gameClock > 30 && yardsLeft > target) return false;
+  return true;
+}
 function defWantsTimeout(){
   if (mp && gOpt("autoTO") === false) return false;
-  if (gameClock > (mp ? 120 : 150)) return false;
-  if (quarter === 4){
-    // A leading defense lets the clock run; the CPU also lets a tie go
-    if (mp ? oppPts > stats.pts : oppPts >= stats.pts) return false;
-  } else if (!(mp && quarter === 2)) return false;
-  // Snaps the offense still has before a 4th down punt: each gap runs about 40 seconds,
-  // each play takes a few more, then the punt
-  const gaps = 5 - down, plays = 4 - down;
-  const left = k => gameClock - Math.max(0, gaps - k) * 40 - plays * 4 - 6;
-  const need = quarter === 4 ? 12 : 30;
-  // Even with every timeout the offense can run it out: don't bother
-  if (left(oppTimeouts) < need) return false;
-  // Before the half, keep the timeouts if the ball is coming back with plenty of time anyway
-  if (quarter === 2 && left(0) >= 45) return false;
+  const late = quarter >= 4, half = quarter === 2;
+  if (!late && !half) return false;
+  const dm = oppPts - stats.pts;                 // the defense's margin
+  const toGoal = los + CFG.goal;                 // yards the offense needs for a touchdown
+  const downsLeft = 5 - down;                    // snaps left in this set, the coming one included
+  const scoring = toGoal <= 30;                  // field goal range or closer: this drive ends in points soon
+  if (late){
+    // Leading: let it run. Tied with the offense nowhere near scoring: overtime beats burning timeouts
+    if (dm > 0 || (dm === 0 && !scoring)) return false;
+  } else if (scoring) return false;              // before the half, stopping the clock only helps an offense in range
+  // How many more snaps this offense gets: close in, the drive ends quickly in points;
+  // far out late, they can keep moving the chains; before the half, assume they punt
+  const snaps = scoring ? Math.min(downsLeft, 1 + Math.ceil(toGoal / 6)) : downsLeft + (late ? 4 : 0);
+  const drain = snaps * TO_GAP;
+  // What the defense's offense needs once it gets the ball. If the offense is about to score, count those points too
+  let need;
+  if (late){
+    const deficit = -dm + (scoring ? (toGoal <= 12 ? 7 : 3) : 0);
+    need = Math.max(1, Math.ceil((deficit + 1) / 8)) * scoreTime();
+  } else need = Math.round(scoreTime() * 0.7);
+  // Plenty of time comes back even if they bleed it: keep the timeouts
+  if (gameClock - drain >= need) return false;
+  // Even with every timeout used, too little comes back to matter. This assumes a stop on this set of downs
+  // (or the score, when they're close), not the worst case. Late in a game any time back beats the clock running out
+  const backSnaps = scoring ? snaps : downsLeft;
+  const back = gameClock - Math.max(0, backSnaps - oppTimeouts) * TO_GAP - backSnaps * 5;
+  if (back < (late ? 3 : 15)) return false;
   return true;
 }
 // After a play, a clock at zero ends the quarter, the half, or the game
@@ -3581,6 +3628,8 @@ function intercept(d){
   off.forEach(o => { o.mode = "pursue"; });
   ol.forEach(o => { o.mode = "pursue"; });
   state = "run";
+  const deep = -CFG.goal - d.z, close = off.concat(ol).some(o => Math.hypot(o.x - d.x, o.z - d.z) < 5);
+  if (deep >= 3 && close){ returnDone(false, null, "Kneel"); return; }
   showMsg("Intercepted", "Number " + d.rig.num + " has it. Make the tackle", "bad", "", 2200);
   updatePlaycard();
 }
@@ -3601,6 +3650,7 @@ function returnDone(pick6, tackler, how){
     c.mode = pick6 ? "celebrate" : "coast";
   }
   if (pick6) endPlay("Pick six", "Returned all the way", "bad", {type:"pick6"});
+  else if (c.z <= -CFG.goal) endPlay("Intercepted", (how === "Kneel" ? "Downed in the end zone" : "Stopped in the end zone") + ". Touchback", "bad", {type:"int", spot:-CFG.goal + 20, tb:true});
   else endPlay("Intercepted", (how ? how + ", returned" : "Returned") + " to " + yardLabel(c.z), "bad", {type:"int", spot:c.z});
 }
 function pursueStep(e, dt){
@@ -4273,8 +4323,10 @@ function simPlay(){
   const killing = quarter === 4 && margin > 0 && gameClock <= 330;
   const needTD = quarter === 4 && margin < -3;
   let call;
-  if (killing && gameClock <= 40 * (4 - opp.down) + 5) call = "kneel";
-  else if (quarter === 2 && gameClock <= 45 && opp.yard < 35 && !hurry) call = "kneel";
+  // Backed up inside their own 3, a kneel is a safety, so they run it instead
+  const nearOwnGoal = opp.yard <= 3;
+  if (killing && gameClock <= 40 * (4 - opp.down) + 5) call = nearOwnGoal ? "run" : "kneel";
+  else if (quarter === 2 && gameClock <= 45 && opp.yard < 35 && !hurry) call = nearOwnGoal ? "run" : "kneel";
   else if (endHalf && gameClock <= 8 && !(inRange && !needTD)) call = "hail";
   else if (endHalf && gameClock <= 20 && inRange && (quarter === 2 || (margin >= -3 && margin <= 0))) call = "fg";
   else if (opp.down === 4){
@@ -4313,6 +4365,8 @@ function simPlay(){
     gain = Math.round(4 * m + pm.run + gauss() * 3.2);
     if (Math.random() < 0.06 * m) gain += 10 + Math.round(Math.random() * 30);
     gain = Math.max(-4, gain);
+    // Backed up near their own goal line they run safe, downhill: a safety is rare
+    if (opp.yard <= 3 && gain < 0 && Math.random() > 0.05) gain = Math.max(gain, 1 - opp.yard, 0);
     if (Math.random() < 0.012 / m){
       end = {fumble:true};
       text = "Run, fumbled, and your defense recovers";
@@ -4368,7 +4422,7 @@ function simPlay(){
     if (killing) use = 40;
     else if (hurry){
       use = 18;
-      if (twoMin && oppTimeouts > 0 && gameClock - use > 0 && !end){
+      if (endHalf && oppTimeouts > 0 && gameClock - use > 0 && !end && oppNeedsTimeout(toGoal - gain, margin)){
         oppTimeouts--;
         use = 7;
         text += ". Timeout, " + oppTimeouts + " left";
@@ -4378,7 +4432,8 @@ function simPlay(){
   if (!end || end.fumble || end.int){
     const ny = opp.yard + gain;
     if (end){
-      end.user = clamp(100 - ny, 1, 99);
+      if (end.int && ny >= 100){ end.user = 20; text += " in the end zone. Touchback"; }
+      else end.user = clamp(100 - ny, 1, 99);
     } else if (ny >= 100){
       end = {td:true};
       text += ". Touchdown";
@@ -7571,6 +7626,7 @@ function spendClout(n){
   if (car.qb.clout < n) return false;
   const before = car.qb.clout;
   car.qb.clout -= n;
+  if (FX && n) FX.items.push(["clout", "", -n]);
   confidentNote(before);
   return true;
 }
@@ -7586,8 +7642,12 @@ function passerRating(s){
 }
 function moraleShift(p, d){
   if (p.tr === "loyal") d *= 0.5;
+  const before = p.mo;
   p.mo = clamp(Math.round(p.mo + d), 0, 100);
+  if (FX && !FX.grp && p.mo !== before) FX.items.push(["mo", p.n, p.mo - before]);
 }
+// Collects what a choice changed so the game can show it: Clout, morale, and stakes for the next game
+let FX = null;
 
 // ---------- Career game: the live game reads its teams and star slots from fr ----------
 // Which roster spot a star fills on the field
@@ -7787,38 +7847,67 @@ function frLeaveGame(){
   applyStarStats();
 }
 
-// A star bobbing over each star while the teams are set: gold for yours, red for theirs, gone at the snap
+// A star bobbing over each star while the teams are set: gold for yours, red for theirs, gone at the snap.
+// Drawn as 16 bit pixel art on a 16 by 16 grid, and sized by distance from the quarterback
 const starTex = {};
 const starHead = new THREE.Vector3();
-function starSprite(color){
-  if (!starTex[color]){
-    const c = document.createElement("canvas");
-    c.width = c.height = 64;
-    const g = c.getContext("2d");
-    g.beginPath();
-    for (let i = 0; i < 10; i++){
-      const r = i % 2 ? 12 : 29, a = -Math.PI / 2 + i * Math.PI / 5;
-      g.lineTo(32 + Math.cos(a) * r, 35 + Math.sin(a) * r);
-    }
-    g.closePath();
-    g.fillStyle = color;
-    g.fill();
-    starTex[color] = new THREE.CanvasTexture(c);
+const STAR_PAL = {
+  off:{fill:"#f2b33d", line:"#2b1704"},
+  def:{fill:"#ff5d5d", line:"#2b0508"}
+};
+function starPixels(pal){
+  const N = 16, c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d");
+  // Five point star, sampled at each pixel center
+  const pts = [];
+  for (let i = 0; i < 10; i++){
+    const r = i % 2 ? 2.9 : 6.9, a = -Math.PI / 2 + i * Math.PI / 5;
+    pts.push([8 + Math.cos(a) * r, 8.6 + Math.sin(a) * r]);
   }
-  // Fixed screen size, so a star split out wide reads as well as one in the slot
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:starTex[color], transparent:true, depthTest:false, sizeAttenuation:false}));
+  const inside = (x, y) => {
+    let hit = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+  const fill = [];
+  for (let y = 0; y < N; y++){ fill[y] = []; for (let x = 0; x < N; x++) fill[y][x] = inside(x + 0.5, y + 0.5); }
+  const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && fill[y][x];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    let col = null;
+    // One flat color, like the players and the field, with a dark outline so it reads against the crowd
+    if (on(x, y)) col = pal.fill;
+    else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) col = pal.line;
+    if (col){ g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  // Hard pixel edges at every size, no smoothing
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  return tex;
+}
+function starSprite(side){
+  if (!starTex[side]) starTex[side] = starPixels(STAR_PAL[side]);
+  // Screen sized (scaled by distance each frame below), so even a far star stays readable
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:starTex[side], transparent:true, depthTest:false, sizeAttenuation:false}));
   sp.scale.set(0.07, 0.07, 1);
   sp.renderOrder = 10;
   sp.visible = false;
   scene.add(sp);
   return sp;
 }
+// Near the quarterback a star is full size; it shrinks with distance and bottoms out so it never disappears
+function starScale(d){ return clamp(0.085 / (1 + Math.max(0, d - 3) / 16), 0.03, 0.085); }
 function updateStarIcons(){
   const show = !!fr && mode === "game" && (state === "presnap" || state === "playcall");
   const t = performance.now() / 1000;
   skill.concat(allOL, back7, allDL).forEach((e, i) => {
     const r = e.rig, want = show && !!e.starId && r.group.visible;
-    if (want && !r.starIcon) r.starIcon = starSprite(e.side === "def" ? "#ff5d5d" : "#f2b33d");
+    if (want && !r.starIcon) r.starIcon = starSprite(e.side === "def" ? "def" : "off");
     if (!r.starIcon) return;
     r.starIcon.visible = want;
     if (!want) return;
@@ -7826,7 +7915,11 @@ function updateStarIcons(){
     r.upper.updateWorldMatrix(true, false);
     starHead.set(0, 1.0, 0);
     r.upper.localToWorld(starHead);
-    r.starIcon.position.set(starHead.x, starHead.y + 0.75 + Math.sin(t * 4 + i * 0.7) * 0.12, starHead.z);
+    const d = Math.hypot(e.x - qb.x, e.z - qb.z), sc = starScale(d);
+    r.starIcon.scale.set(sc, sc, 1);
+    // A smooth, gentle bob: the pixel art carries the retro look, the motion stays fluid
+    const bob = Math.sin(t * 3.2 + i * 0.7) * 0.09 * (0.6 + 0.4 * sc / 0.085);
+    r.starIcon.position.set(starHead.x, starHead.y + 0.55 + 4 * sc + bob, starHead.z);
   });
 }
 
@@ -8345,6 +8438,13 @@ const EVENTS = {
 // Vetoing a GM trade costs 5 Clout, or whatever you have left, so you always have the choice
 function vetoCost(){ return Math.min(5, Math.max(0, car.qb.clout)); }
 function groupMo(who, d){
+  if (FX && !FX.grp){
+    FX.grp = true;
+    try { groupMo(who, d); } finally { FX.grp = false; }
+    const lbl = who === "all" ? "Team" : who === "def" ? "Defense" : who === "off" ? "Offense" : (TRAIT_INFO[who] ? TRAIT_INFO[who][0] : who) + " players";
+    if (d) FX.items.push(["grp", lbl, d]);
+    return;
+  }
   myStars().forEach(p => {
     if (who === "all" || (who === "def" && DEF_POS.includes(p.pos)) || (who === "off" && OFF_POS.includes(p.pos)) || p.tr === who) moraleShift(p, d);
   });
@@ -8370,6 +8470,31 @@ function cardValid(c){
   if (c.k === "gmtrade") return c.give.every(id => P(id) && P(id).tm === myTeam()) && c.get.every(id => P(id) && P(id).tm === c.o);
   return true;
 }
+// A quiet floating note after a choice: what moved, then it drifts up and fades
+function crShowFx(items){
+  if (!items || !items.length) return;
+  const clout = items.filter(x => x[0] === "clout").reduce((a, x) => a + x[2], 0);
+  const rows = [];
+  if (clout) rows.push([(clout > 0 ? "+" : "") + clout + " Clout", clout > 0 ? "up" : "dn", true]);
+  const grp = {};
+  items.forEach(x => {
+    if (x[0] === "grp" || x[0] === "mo"){
+      const k = x[0] === "grp" ? x[1] + " morale" : x[1].split(" ").slice(-1)[0] + " morale";
+      grp[k] = (grp[k] || 0) + x[2];
+    }
+  });
+  Object.keys(grp).forEach(k => { if (grp[k]) rows.push([k + " " + (grp[k] > 0 ? "+" : "") + grp[k], grp[k] > 0 ? "up" : "dn"]); });
+  items.filter(x => x[0] === "bet").forEach(x => rows.push(["Next game: " + (x[2][0] ? "+" + x[2][0] + " win · " : "") + x[2][1] + " loss", "bet"]));
+  if (!rows.length) return;
+  const el = document.createElement("div");
+  el.className = "crGain";
+  el.setAttribute("role", "status");
+  el.innerHTML = rows.slice(0, 4).map(r => '<span class="' + r[1] + (r[2] ? " big" : "") + '">' + (r[2] ? ICON.bolt : "") + esc(r[0]) + '</span>').join("");
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+  const net = clout || Object.values(grp).reduce((a, v) => a + v, 0);
+  sfxFx(net > 0 ? "up" : net < 0 ? "dn" : "flat");
+}
 function crAnswerCard(i){
   const c = car.cards[0];
   if (!c) return;
@@ -8377,9 +8502,17 @@ function crAnswerCard(i){
   const ch = EVENTS[c.k].choices(c)[i];
   if (!ch) return;
   car.log = [];
-  const ok = ch[1]();
-  car.log = null;
+  FX = {items:[], grp:false};
+  const bet0 = car.flags.bet;
+  let ok;
+  try { ok = ch[1](); } finally {
+    car.log.forEach(x => { if (x[1]) FX.items.unshift(["clout", "", x[1]]); });
+    if (car.flags.bet && car.flags.bet !== bet0) FX.items.push(["bet", "", car.flags.bet]);
+    car.log = null;
+  }
+  const fx = FX.items; FX = null;
   if (ok === false){ crMsg = "You don’t have enough Clout for that."; return; }
+  crShowFx(fx);
   car.cards.shift();
   crMsg = "";
   carSave();
@@ -8400,9 +8533,10 @@ function crAnswerPress(i){
   const pr = car.post && car.post.press;
   if (!pr || pr.done) return;
   car.log = [];
-  PRESS[pr.k][1][i][1]();
-  pr.lines = car.log;
-  car.log = null;
+  FX = {items:[], grp:false};
+  try { PRESS[pr.k][1][i][1](); } finally { pr.lines = car.log; car.log = null; }
+  const fx = pr.lines.filter(x => x[1]).map(x => ["clout", "", x[1]]).concat(FX.items); FX = null;
+  crShowFx(fx);
   pr.done = true;
   pr.pick = i;
   car.post.cloutNow = car.qb.clout;
@@ -8649,20 +8783,22 @@ function crContracts(){
   Lg.tm.forEach(T => {
     roster(T.i).forEach(p => {
       if (p.yrs > 0) return;
-      if (T.i === me){
-        if (gmWouldExtend(p)){ p.yrs = extLen(p.age); off.ext.push(p.id); }
-        else off.pend.push(p.id);
-      } else if (gmWouldExtend(p) && crRand() < 0.85) p.yrs = extLen(p.age);
+      if (T.i === me) off.pend.push(p.id);
+      else if (gmWouldExtend(p) && crRand() < 0.85) p.yrs = extLen(p.age);
       else releaseStar(p.id);
     });
   });
+  // Every expiring teammate is your call: the ones the GM likes start out re-signed for free, the rest start out leaving
+  off.dec = {}; off.paid = {};
+  off.pend.forEach(id => { off.dec[id] = gmWouldExtend(P(id)) ? "keep" : "walk"; off.paid[id] = 0; });
   // Your own deal
   off.myDeal = null;
   if (car.qb.yrs <= 0){
     if (car.qb.clout >= 20 && !car.qb.shopping){
-      const yrs = clamp(1 + Math.floor(car.qb.clout / 20), 1, 5);
-      car.qb.yrs = yrs;
-      off.myDeal = {ext:yrs};
+      // Your team wants you back: pick a length, or test free agency for other offers
+      const max = clamp(1 + Math.floor(car.qb.clout / 20), 1, 5);
+      const others = crShuffle(Lg.tm.map(T => T.i).filter(t => t !== me)).slice(0, cri(2, 4));
+      off.myDeal = {stay:true, max, offers:others, fa:false, chosen:-1, yrs:0};
     } else {
       const pool = Lg.tm.map(T => T.i).filter(t => t !== me).sort((a, b) => teamOvr(a) - teamOvr(b));
       const offers = crShuffle(pool.slice(0, 16)).slice(0, cri(2, 4));
@@ -8670,23 +8806,62 @@ function crContracts(){
     }
   }
 }
-function crConvince(id){
-  const p = P(id), off = car.L.off;
-  if (!off.pend.includes(id) || p.mo < 25) return;
-  if (!spendClout(extendCost(p))){ crMsg = "You don’t have enough Clout for that."; return; }
-  p.yrs = extLen(p.age);
-  off.pend = off.pend.filter(x => x !== id);
-  off.ext.push(id);
+// What it costs to keep an expiring teammate: free if the GM wants him too
+function keepCost(p){ return gmWouldExtend(p) ? 0 : extendCost(p); }
+function crContractDecs(){
+  const off = car.L.off;
+  if (!off.dec){ off.dec = {}; off.paid = {}; off.pend.forEach(id => { off.dec[id] = "walk"; off.paid[id] = 0; }); }
+  return off.dec;
+}
+function crSetContract(id, v){
+  const off = car.L.off, p = P(id), dec = crContractDecs();
+  if (!p || !off.pend.includes(id) || dec[id] === v) return;
+  if (v === "keep"){
+    if (p.mo < 25) return;
+    const cost = keepCost(p);
+    if (cost && !spendClout(cost)){ crMsg = "You don’t have enough Clout for that."; return; }
+    off.paid[id] = cost;
+    dec[id] = "keep";
+  } else {
+    const back = off.paid[id] || 0, before = car.qb.clout;
+    if (back){ car.qb.clout = clamp(car.qb.clout + back, 0, cloutCap()); confidentNote(before); }
+    off.paid[id] = 0;
+    dec[id] = "walk";
+  }
   crMsg = "";
+  carSave();
+}
+// Re-sign with your own team for the length you picked
+function crResign(yrs){
+  const d = car.L.off.myDeal;
+  if (!d || !d.stay || d.chosen >= 0) return;
+  yrs = clamp(Math.round(yrs) || d.max, 1, d.max);
+  car.qb.yrs = yrs;
+  d.yrs = yrs;
+  d.chosen = myTeam();
   carSave();
 }
 function crChooseTeam(t){
   const off = car.L.off;
-  if (!off.myDeal || !off.myDeal.offers || !off.myDeal.offers.includes(t)) return;
-  off.myDeal.chosen = t;
+  const d = off.myDeal;
+  if (!d || !d.offers || d.chosen >= 0) return;
+  if (d.stay && t === myTeam()){ crResign(d.max); return; }
+  if (!d.offers.includes(t) || (d.stay && !d.fa)) return;
+  // Leaving: your old team handles its own expiring players, and any Clout you put toward keeping them comes back
+  const dec = crContractDecs();
+  off.pend.forEach(id => {
+    const p = P(id);
+    if (!p) return;
+    if (off.paid[id]) car.qb.clout = clamp(car.qb.clout + off.paid[id], 0, cloutCap());
+    if (gmWouldExtend(p) && crRand() < 0.85) p.yrs = extLen(p.age); else releaseStar(id);
+  });
+  off.pend = []; off.ext = []; off.dec = {}; off.paid = {};
+  const forced = !d.stay;
+  d.chosen = t;
   car.qb.team = t;
   if (!car.qb.teams.includes(t)) car.qb.teams.push(t);
-  car.qb.clout = Math.round(car.qb.clout * 0.75);
+  // Pushed out costs a quarter of your Clout; walking away on your own terms costs a tenth
+  car.qb.clout = Math.round(car.qb.clout * (forced ? 0.75 : 0.9));
   car.qb.shopping = false;
   car.qb.zeroWeeks = 0;
   car.qb.yrs = cri(2, 3);
@@ -8696,8 +8871,18 @@ function crChooseTeam(t){
   carSave();
 }
 function crFinishContracts(){
-  const off = car.L.off;
-  off.pend.forEach(id => { off.left.push(P(id).n); releaseStar(id); });
+  const off = car.L.off, dec = crContractDecs(), d = off.myDeal;
+  // Never leave the season without a contract, even if the step got skipped
+  if (d && d.chosen < 0){
+    if (d.stay) crResign(d.max);
+    else if (d.offers && d.offers.length) crChooseTeam(d.offers[0]);
+  }
+  off.pend.forEach(id => {
+    const p = P(id);
+    if (!p) return;
+    if (dec[id] === "keep"){ p.yrs = extLen(p.age); off.ext.push(id); }
+    else { off.left.push(p.n); releaseStar(id); }
+  });
   off.pend = [];
 }
 // ---------- Draft ----------
@@ -9599,17 +9784,33 @@ function offseasonHtml(){
     body = '<div class="crStack">' + panel("You turn " + car.qb.age, A.retired.length ? '<div class="crChips">' + A.retired.map(x => '<span>' + esc(x) + ' retired</span>').join("") + '</div>' : '<p class="crDim">Nobody on your team retired</p>', "slim") +
       fillPanel("Progression", prog ? '<table class="crT tight"><thead><tr><th>Name</th><th>Pos</th><th>Age</th><th>Was</th><th></th><th>Now</th><th>Changes</th></tr></thead><tbody>' + prog + '</tbody></table>' : '<p class="crDim">No stars</p>', "wide") + '</div>';
   } else if (step === "contracts"){
-    const d = off.myDeal;
+    const d = off.myDeal, me = myTeam(), dec = crContractDecs();
     let deal;
     if (d && d.ext) deal = panel("Your deal", '<div class="crHero">' + d.ext + ' years</div>', "hl");
+    else if (d && d.stay && d.chosen === me) deal = panel("Re-signed", '<div class="crHero sm">' + d.yrs + (d.yrs === 1 ? ' year' : ' years') + '</div><p class="crDim crCtr">Staying in ' + esc(cityOf(me)) + '</p>', "hl");
+    else if (d && d.stay && d.chosen < 0 && !d.fa){
+      deal = panel("Your contract is up", '<p class="crDealTxt">' + esc(cityOf(me)) + ' wants you back for up to ' + d.max + (d.max === 1 ? ' year' : ' years') + '. Pick a length, or see who else wants you.</p>' +
+        '<div class="crDealYrs">' + Array.from({length:d.max}, (_, k) => crBtn('Re-sign · ' + (k + 1) + (k ? ' yrs' : ' yr'), "resign", ' data-i="' + (k + 1) + '"', "sm")).join("") + '</div>' +
+        '<div class="crRow">' + crBtn("Test free agency", "testfa", "", "sm") + '</div>' +
+        '<p class="crDim crSmall">Shorter deals bring you back to the table sooner. Leaving on your own costs a tenth of your Clout.</p>', "hl");
+      nextOk = false;
+    }
+    else if (d && d.stay && d.chosen < 0 && d.fa){
+      deal = fillPanel("Free agency", '<div class="crOffers">' +
+        '<button type="button" class="crOffer" data-cr="pickteam" data-i="' + me + '">' + chip(me) + '<b>Stay · ' + d.max + (d.max === 1 ? ' yr' : ' yrs') + '</b><span>' + recShort(me).replace(" and ", "W ") + 'L · ' + roster(me).length + ' stars</span></button>' +
+        d.offers.map(t => '<button type="button" class="crOffer" data-cr="pickteam" data-i="' + t + '">' + chip(t) + '<b>' + esc(cityOf(t)) + '</b><span>' + recShort(t).replace(" and ", "W ") + 'L · ' + roster(t).length + ' stars</span></button>').join("") + '</div>', "hl");
+      nextOk = false;
+    }
     else if (d && d.offers){
       if (d.chosen >= 0) deal = panel("New team", '<div class="crDraft">' + chip(d.chosen) + '<div class="crBigName">' + esc(cityOf(d.chosen)) + '</div></div>', "hl");
       else { deal = fillPanel("Pick your team", '<div class="crOffers">' + d.offers.map(t => '<button type="button" class="crOffer" data-cr="pickteam" data-i="' + t + '">' + chip(t) + '<b>' + esc(cityOf(t)) + '</b><span>' + recShort(t).replace(" and ", "W ") + 'L · ' + roster(t).length + ' stars</span></button>').join("") + '</div>', "hl"); nextOk = false; }
     } else deal = panel("Your deal", '<div class="crHero sm">' + car.qb.yrs + (car.qb.yrs === 1 ? ' year' : ' years') + ' left</div>');
     const exp = (off.ext.length ? '<div class="crChips">' + off.ext.map(id => '<span class="good">' + esc(P(id).n) + ' re-signed</span>').join("") + '</div>' : '') +
-      (off.pend.length ? '<table class="crT tight"><tbody>' + off.pend.map(id => { const p = P(id);
-        return '<tr><td>' + face(p.mo) + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + p.age + '</td><td>' +
-          (p.mo < 25 ? '<span class="crBad">Leaving</span>' : crBtn("Keep " + ICON.bolt + extendCost(p), "convince", ' data-i="' + id + '"' + (car.qb.clout < extendCost(p) ? " disabled" : ""), "sm")) + '</td></tr>'; }).join("") + '</tbody></table>'
+      (off.pend.length ? '<table class="crT tight"><thead><tr><th></th><th>Name</th><th>Pos</th><th>Rating</th><th>Age</th><th>New deal</th><th></th></tr></thead><tbody>' + off.pend.map(id => { const p = P(id), keep = dec[id] === "keep", cost = keepCost(p);
+        const kb = crBtn('Re-sign' + (cost ? ' ' + ICON.bolt + cost : ''), "keepp", ' data-i="' + id + '"' + (!keep && cost > car.qb.clout ? " disabled" : ""), "sm" + (keep ? " on" : ""));
+        const wb = crBtn("Let go", "walkp", ' data-i="' + id + '"', "sm" + (keep ? "" : " on"));
+        return '<tr><td>' + face(p.mo) + '</td><td class="nm">' + pName(p) + '</td><td><span class="crPos ' + sideOf(p) + '">' + p.pos + '</span></td><td>' + stars(starsOf(p), sideOf(p)) + '</td><td>' + p.age + '</td><td>' + extLen(p.age) + (extLen(p.age) === 1 ? ' yr' : ' yrs') + '</td><td><span class="crKeepPick">' +
+          (p.mo < 25 ? '<span class="crBad">Wants out</span>' : kb + wb) + '</span></td></tr>'; }).join("") + '</tbody></table><p class="crDim crSmall">Free to re-sign when the GM wants him back. Unhappy stars cost Clout to convince.</p>'
         : (off.ext.length ? '' : '<p class="crDim">None</p>'));
     body = crIsPhone() ? '<div class="crStack">' + deal + fillPanel("Expiring", exp, "wide") + '</div>'
       : '<div class="crCols"><div class="crCol">' + deal + '</div><div class="crCol">' + fillPanel("Expiring", exp) + '</div></div>';
@@ -9744,7 +9945,10 @@ function crClick(e){
   else if (a === "postdone"){ crSub.post = "result"; car.post.seen = true; carSave(); crTab = "week"; $("ovCard").scrollTop = 0; }
   else if (a === "next"){ crNextStep(); carSave(); $("ovCard").scrollTop = 0; }
   else if (a === "pickteam") crChooseTeam(i);
-  else if (a === "convince") crConvince(i);
+  else if (a === "keepp") crSetContract(i, "keep");
+  else if (a === "walkp") crSetContract(i, "walk");
+  else if (a === "resign") crResign(i);
+  else if (a === "testfa"){ const d = car.L.off.myDeal; if (d && d.stay && d.chosen < 0){ d.fa = true; carSave(); } }
   else if (a === "dreq") crDraftMine("req", b.dataset.k);
   else if (a === "dpick") crDraftMine("pick", i);
   else if (a === "scout") crScout(i);
@@ -10617,6 +10821,13 @@ function sfxJingle(kind){
     clout:[["A5", 0, 0.07], ["E6", 0.07, 0.16]]
   };
   (tunes[kind] || []).forEach(([n, d, len]) => sndBeep(t + d, sndNoteHz(n), len, "square", 0.09, out));
+}
+// Soft two note cue for choice results: rising when things went up, falling when they went down
+function sfxFx(kind){
+  if (!sndReady()) return;
+  const t = SND.ctx.currentTime + 0.02, out = SND.sfx;
+  const notes = kind === "up" ? [["E5", 0, 0.12], ["B5", 0.09, 0.22]] : kind === "dn" ? [["B4", 0, 0.12], ["F#4", 0.09, 0.22]] : [["A5", 0, 0.14]];
+  notes.forEach(([n, d, len]) => sndBeep(t + d, sndNoteHz(n), len, "triangle", 0.045, out));
 }
 function sfxClick(){
   if (!sndReady()) return;

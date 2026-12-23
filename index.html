@@ -1199,6 +1199,27 @@ body.easyThrow [data-hard]{display:none}
 .crKeepPick .crB:not(.on){opacity:.75}
 .crSmall{font-size:15px;margin:8px 0 0}
 .crCtr{text-align:center;margin:4px 0 0}
+/* Our games popup */
+.brandBtn{background:none;border:0;padding:0;margin:0;color:inherit;cursor:pointer;text-align:left;border-radius:6px}
+.brandBtn:hover span,.brandBtn:focus-visible span{color:#ffd27a}
+.brandBtn:focus-visible{outline:2px solid #f2b33d;outline-offset:4px}
+.gamesPop{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,10,18,.62);animation:gamesFade .16s ease-out}
+.gamesPop[hidden]{display:none}
+.gamesCard{position:relative;width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#0e1c2e;border:2px solid rgba(255,255,255,.16);border-radius:16px;padding:20px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.5);color:#fff;font-family:"Barlow Condensed","Arial Narrow",sans-serif;animation:gamesPop .18s ease-out}
+.gamesCard h2{margin:0 0 14px;font-size:30px;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+.gamesX{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.gamesX:hover,.gamesX:focus-visible{border-color:#f2b33d;color:#f2b33d;outline:none}
+.gamesList{display:flex;flex-direction:column;gap:10px}
+.gameLink{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;padding:14px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#fff;text-decoration:none}
+.gameLink:hover,.gameLink:focus-visible{border-color:#f2b33d;background:rgba(242,179,61,.08);outline:none}
+.gameMark{font-size:34px;font-weight:800;line-height:.95;letter-spacing:.01em}
+.gameMark .qb{color:#f2b33d}
+.gameMark .xi{color:#4fd38a}
+.gameSub{grid-column:1;font-size:17px;color:rgba(255,255,255,.7);letter-spacing:.02em}
+.gameHere{grid-column:2;grid-row:1 / span 2;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#f2b33d;border:1px solid rgba(242,179,61,.5);border-radius:999px;padding:3px 10px}
+@keyframes gamesFade{from{opacity:0}to{opacity:1}}
+@keyframes gamesPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gamesPop,.gamesCard{animation:none}}
 </style>
 </head>
 <body class="onhome">
@@ -1313,12 +1334,31 @@ body.easyThrow [data-hard]{display:none}
     </div>
   </div>
 
+  <!-- Our games: opened from the PlayQB1 logo on the home screens -->
+  <div id="gamesPop" class="gamesPop" hidden>
+    <div class="gamesCard" role="dialog" aria-modal="true" aria-labelledby="gamesTitle">
+      <button type="button" class="gamesX" data-games-close aria-label="Close">&times;</button>
+      <h2 id="gamesTitle">Our games</h2>
+      <div class="gamesList">
+        <a class="gameLink" href="https://playqb1.com">
+          <span class="gameMark">PLAY<span class="qb">QB1</span></span>
+          <span class="gameSub">First person quarterback</span>
+          <span class="gameHere">You're here</span>
+        </a>
+        <a class="gameLink" href="https://playqb1.com/playxi.html">
+          <span class="gameMark">PLAY<span class="xi">XI</span></span>
+          <span class="gameSub">First person soccer</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
   <div id="overlay">
     <div id="pHome" class="home">
       <button id="infoBtn" class="infoBtn" type="button" aria-label="How PlayQB1 works">i</button>
       <button id="fsHome" class="fsHome" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="homeTop">
-        <div class="brand">PLAY<span>QB1</span></div>
+        <button type="button" class="brand brandBtn" data-games aria-haspopup="dialog" aria-label="PlayQB1. See our games">PLAY<span>QB1</span></button>
         <div class="homeTabs"><span class="on">Home</span></div>
       </div>
       <div class="homeGrid">
@@ -1375,7 +1415,7 @@ body.easyThrow [data-hard]{display:none}
     </div>
     <div id="pMultiHome" class="home" hidden>
       <div class="homeTop">
-        <div class="brand">PLAY<span>QB1</span></div>
+        <button type="button" class="brand brandBtn" data-games aria-haspopup="dialog" aria-label="PlayQB1. See our games">PLAY<span>QB1</span></button>
         <div class="homeTabs"><button type="button" class="homeBack" data-gohome>Home</button><span class="on">Multiplayer</span></div>
       </div>
       <div class="homeGrid">
@@ -6523,6 +6563,17 @@ $("pResume").addEventListener("click", e => {
   } else showPane(resumeKind === "mp" ? "pMultiHome" : "pHome");
 });
 $("infoBtn").addEventListener("click", () => showPane("pAbout"));
+// Our games popup from the logo
+(function(){
+  const pop = $("gamesPop");
+  let opener = null;
+  const close = () => { if (pop.hidden) return; pop.hidden = true; if (opener) opener.focus(); };
+  document.querySelectorAll("[data-games]").forEach(b => b.addEventListener("click", () => {
+    opener = b; pop.hidden = false; pop.querySelector(".gameLink").focus();
+  }));
+  pop.addEventListener("click", e => { if (e.target === pop || e.target.closest("[data-games-close]")) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden){ e.stopPropagation(); close(); } }, true);
+})();
 const SP_OPTS = [
   ["qlen", "Quarter length", [[120, "2 min"], [240, "4 min"], [360, "6 min"], [480, "8 min"]]],
   ["venue", "Venue", [["home", "Home"], ["away", "Away"]]],
