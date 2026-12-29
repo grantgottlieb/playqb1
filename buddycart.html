@@ -139,12 +139,12 @@ h1{margin:0;font:400 clamp(38px,8.6vw,84px)/.98 var(--big);color:var(--butter);t
 #warnB{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--coral);color:#2b0d06;font-weight:900;border-radius:20px;padding:4px 16px;text-shadow:none}
 .tb{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;background:rgba(24,36,110,.5);border:3px solid rgba(251,250,255,.9);display:grid;place-items:center;font-weight:900;font-size:16px}
 .tb.on{background:rgba(255,226,122,.62)}
-#btns{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));padding:0 var(--sr) 0 var(--sl);display:flex;justify-content:center;align-items:flex-end;gap:12px}
-#btns .tb{position:static;flex:none;width:72px;height:72px}#btns .dr{width:104px;height:104px;font-size:18px;background:rgba(226,72,40,.72)}#btns .dr.on{background:rgba(255,226,122,.7)}#btns #bBrake{width:62px;height:62px;font-size:14px}
+#btns{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));padding:0 var(--sr) 0 var(--sl);display:flex;justify-content:flex-end;align-items:flex-end;gap:12px}
+#btns .tb{position:static;flex:none;width:72px;height:72px}#btns #bBrake{width:62px;height:62px;font-size:14px}
 #btns #bItem{width:112px;height:112px;font-size:18px;position:relative}#bItem svg{width:74px;height:74px;pointer-events:none}#bItem b{position:absolute;right:0;bottom:0;background:var(--coral);color:#2b0d06;border-radius:20px;padding:0 10px;font-size:19px;text-shadow:none;pointer-events:none}#bItem.full{border-color:var(--butter);background:rgba(24,36,110,.62)}
 @media(pointer:coarse){#slot{display:none}}
-#btns.wide{justify-content:space-between}#btns.wide #bBrake{margin-right:auto}
-#bGas{right:var(--sr);bottom:124px;width:80px;height:80px}
+#btns.lefty{flex-direction:row-reverse}
+#bGas{right:var(--sr);bottom:max(14px,env(safe-area-inset-bottom));width:92px;height:92px;font-size:18px}#bGas.lefty{right:auto;left:var(--sl)}
 #pad{position:absolute;inset:0;pointer-events:auto;touch-action:none}
 .turn{position:absolute;top:50%;width:46px;height:76px;margin-top:-38px;opacity:.7;transition:opacity .1s}.turn.on{opacity:1}.turn path{fill:none;stroke:#fbfaff;filter:drop-shadow(0 0 3px rgba(24,36,110,.8));stroke-width:9;stroke-linecap:round;stroke-linejoin:round}.turn.on path{stroke:#ffe27a}
 #goL{left:var(--sl)}#goR{right:var(--sr);transform:scaleX(-1)}
@@ -159,7 +159,7 @@ h1{margin:0;font:400 clamp(38px,8.6vw,84px)/.98 var(--big);color:var(--butter);t
   <div id="pad"></div>
   <svg class="turn" id="goL" viewBox="0 0 46 76"><path d="M36 10L10 38l26 28"/></svg><svg class="turn" id="goR" viewBox="0 0 46 76"><path d="M36 10L10 38l26 28"/></svg>
   <div id="tiltB" hidden><i></i></div>
-  <div id="btns"><button class="tb" id="bBrake">Brake</button><button class="tb dr" id="bDrift">Drift</button><button class="tb" id="bItem">Item</button></div><button class="tb" id="bGas" hidden>Go</button>
+  <div id="btns"><button class="tb" id="bBrake">Brake</button><button class="tb" id="bItem">Item</button></div><button class="tb" id="bGas" hidden>Go</button>
   <button id="pauseB" aria-label="Pause"><svg width="20" height="20" fill="#fbfaff"><path d="M3 2h5v16H3zM12 2h5v16h-5z"/></svg></button>
   <div id="msg"></div><div id="lights" hidden><i></i><i></i><i></i></div>
 </section>
@@ -182,6 +182,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral)}
     <span>Tilt sensitivity</span><input id="sSens" type="range" min="12" max="45" aria-label="Tilt sensitivity">
     <span>Tilt direction</span><div class="seg" id="sInv"><button data-v="0">Normal</button><button data-v="1">Flipped</button></div>
     <span>Steering help</span><div class="seg" id="sAssist"><button data-v="1">On</button><button data-v="0">Off</button></div>
+    <span>Item and Brake</span><div class="seg" id="sSide"><button data-v="left">Left corner</button><button data-v="right">Right corner</button></div>
     <span>Auto accelerate</span><div class="seg" id="sGas"><button data-v="1">On</button><button data-v="0">Off</button></div>
     <span>Music</span><div class="seg" id="sMus"><button data-v="1">On</button><button data-v="0">Off</button></div>
     <span>Sound</span><div class="seg" id="sSnd"><button data-v="1">On</button><button data-v="0">Off</button></div>
@@ -189,12 +190,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral)}
   <p id="tiltNote" role="status" style="margin:0;font-weight:700;color:var(--butter)" hidden></p>
   <ul>
     <li>Touch steering: hold the left or right side of the screen to turn. Tap for a small nudge.</li>
-    <li>Keep one thumb on the steering side and use the other for Drift and Item. A slide holds its direction while you hold Drift.</li>
-    <li>Hold Drift while steering to slide. Yellow sparks give a boost on release. Pink sparks give a longer one.</li>
-    <li>Tap Drift as you leave a ramp for a trick boost on landing.</li>
-    <li>Press and hold Drift just before Go for a fast start.</li>
+    <li>Drifting is automatic. Hold a turn to slide. Let go on yellow sparks for a boost, or wait for pink for a longer one.</li>
+    <li>Sliding too tight? Keep holding your turn and also hold the other side. You keep drifting, just wider.</li>
+    <li>Tap anywhere on the screen while you are in the air after a ramp or trampoline for a boost on landing.</li>
+    <li>Tap the screen right before the lights turn green for a fast start.</li>
     <li>Follow close behind a rival to catch their slipstream.</li>
-    <li>Keyboard: arrows or WASD, Shift or Space to drift, E or Enter for items, P to pause.</li>
+    <li>Keyboard: arrows or WASD, Shift or Space for tricks, E or Enter for items, P to pause.</li>
   </ul>
   <div class="row"><button class="btn go" id="closeSet" style="flex:1">Done</button><button class="btn alt" id="fullB">Full screen</button></div>
 </div></section>
@@ -925,7 +926,7 @@ const ICON = {
   rope: '<path d="M8 12v14q0 10 12 10t12-10V12" fill="none" stroke="#ffe27a" stroke-width="4"/><rect x="4.500" y="3" width="7" height="13" rx="3" fill="#ff5a4a"/><rect x="28.500" y="3" width="7" height="13" rx="3" fill="#ff5a4a"/>',
   bus: '<rect x="3" y="10" width="34" height="20" rx="4" fill="#ff4f8a"/><path d="M7 14h6v6H7zM16 14h6v6h-6zM25 14h8v6h-8z" fill="#c8f0ff"/><path d="M3 23h34v3H3z" fill="#ffe27a"/><circle cx="11" cy="31" r="4.500" fill="#23262f"/><circle cx="29" cy="31" r="4.500" fill="#23262f"/>',
 };
-const KEY = 'buddy-cart-1', clone = o => JSON.parse(JSON.stringify(o)); let save = { racer: 'grant', kind: 0, cls: 1, steer: 'touch', sens: 24, inv: 0, assist: 1, gas: 1, mus: 1, snd: 1, cup: 0, guests: 1, crew: clone(Models.CREW), best: {} }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const KEY = 'buddy-cart-1', clone = o => JSON.parse(JSON.stringify(o)); let save = { racer: 'grant', kind: 0, cls: 1, steer: 'touch', sens: 24, inv: 0, assist: 1, side: 'right', gas: 1, mus: 1, snd: 1, cup: 0, guests: 1, crew: clone(Models.CREW), best: {} }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 /* First visit after the rebrand: keep the player's settings from the old name. The courses are new, so old times are not. */
 try { if (!localStorage.getItem(KEY)) { const o = JSON.parse(localStorage.getItem('tidepool-rally-1') || '{}'); for (const k of ['kind', 'cls', 'steer', 'sens', 'inv', 'assist', 'gas', 'mus', 'snd']) if (k in o) save[k] = o[k]; } } catch (e) {}
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -941,16 +942,21 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 
 /* touch */
 const I = { x: 0, want: 0, keys: {}, tilt: 0, zero: 0, tiltOn: false, last: 0 };
-/* Hold either side of the screen to turn. With both sides held, the newest touch wins. */
+/* Hold either side of the screen to turn. Mid drift, holding both sides keeps the slide going but opens it up into a wider turn. Otherwise the newest touch wins. */
 const pad = $('pad'), touches = new Map(), sideOf = e => e.clientX < innerWidth / 2 ? -1 : 1;
-function sides() { let s = 0; for (const v of touches.values()) s = v; I.want = s; $('goL').classList.toggle('on', s < 0); $('goR').classList.toggle('on', s > 0); }
-pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} touches.set(e.pointerId, sideOf(e)); sides(); });
+function sides() { let s = 0; const v = [...touches.values()]; for (const q of v) s = q; I.want = s; I.both = v.includes(-1) && v.includes(1); $('goL').classList.toggle('on', v.includes(-1)); $('goR').classList.toggle('on', v.includes(1)); }
+/* which way the slide goes on screen, or 0. Mirror mode flips the picture, so it flips here too */
+const slide = () => G.me && G.me.dr ? G.me.dr * (G.mir ? -1 : 1) : 0, WIDE = .4;
+pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} touches.set(e.pointerId, sideOf(e)); sides(); G.input.tap = true; });
 pad.addEventListener('pointermove', e => { if (touches.has(e.pointerId)) { touches.set(e.pointerId, sideOf(e)); sides(); } });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { if (touches.delete(e.pointerId)) sides(); });
+/* Safety net: if the phone drops a finger lift, trust its own count of fingers on the glass. */
+const lift = () => { if (touches.size) { touches.clear(); sides(); } };
+for (const n of ['touchend', 'touchcancel']) document.addEventListener(n, e => { if (!e.touches.length) lift(); }, { passive: true });
 const B = {}; function hold(id, down, up) { const el = $(id), s = new Set(); el.addEventListener('pointerdown', e => { e.preventDefault(); s.add(e.pointerId); try { el.setPointerCapture(e.pointerId); } catch (_) {} B[id] = true; el.classList.add('on'); down && down(); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { s.delete(e.pointerId); if (!s.size) { B[id] = false; el.classList.remove('on'); } }); el.addEventListener('contextmenu', e => e.preventDefault()); }
-hold('bDrift'); hold('bItem', () => { G.input.item = true; }); hold('bBrake'); hold('bGas');
+hold('bItem', () => { G.input.item = true; }); hold('bBrake'); hold('bGas');
 document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.scr,.sheet')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code) && !$('hud').hidden) e.preventDefault(); if (e.repeat) return; I.keys[e.code] = 1; if ((e.code === 'KeyE' || e.code === 'Enter') && !$('hud').hidden) G.input.item = true; if (e.code === 'KeyP' || e.code === 'Escape') UI.onPause && UI.onPause(); });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code) && !$('hud').hidden) e.preventDefault(); if (e.repeat) return; I.keys[e.code] = 1; if (['Space', 'ShiftLeft', 'ShiftRight'].includes(e.code)) G.input.tap = true; if ((e.code === 'KeyE' || e.code === 'Enter') && !$('hud').hidden) G.input.item = true; if (e.code === 'KeyP' || e.code === 'Escape') UI.onPause && UI.onPause(); });
 addEventListener('keyup', e => { delete I.keys[e.code]; }); addEventListener('blur', () => { I.keys = {}; touches.clear(); sides(); });
 
 /* tilt: which way is up, seen in screen directions, so it works in portrait and landscape and on both phone families */
@@ -975,13 +981,15 @@ const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' 
 const mc = $('map').getContext('2d'); let mapFor, mapT, spinI = 0, msgT;
 function mapFit(tr) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const s of tr.S) { a = Math.min(a, s.x); b = Math.max(b, s.x); c = Math.min(c, s.z); d = Math.max(d, s.z); } const k = 196 / Math.max(b - a, d - c), ox = 112 - (a + b) / 2 * k, oz = 112 - (c + d) / 2 * k; return (x, z) => [x * k + ox, z * k + oz]; }
 const UI = {
-  $, I, ICON, clone, esc, cleanBuddy, cleanCrew, MAX, save, store, fmt, ord, mapFit, tiltOn,
+  $, I, lift, ICON, clone, esc, cleanBuddy, cleanCrew, MAX, save, store, fmt, ord, mapFit, tiltOn,
   poll(dt) {
     /* A tap nudges the kart, a hold winds on to full lock. */
-    const step = dt * (I.want && I.want * I.x >= 0 ? 5.5 : 11); I.x += clamp(I.want - I.x, -step, step);
+    const dir = slide(), kb = I.keys, keys = (kb.ArrowRight || kb.KeyD) && (kb.ArrowLeft || kb.KeyA), wide = !!dir && (I.both || !!keys), want = I.both && dir ? dir * WIDE : I.want;
+    const step = dt * (want && want * I.x >= 0 ? 5.5 : 11); I.x += clamp(want - I.x, -step, step);
     const k = I.keys, inp = G.input; let s = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0);
     if (!s) { if (save.steer === 'tilt' && I.tiltOn && performance.now() - I.last < 900) { let v = (I.tilt - I.zero) / save.sens * (+save.inv ? -1 : 1); s = Math.abs(v) < .06 ? 0 : clamp(Math.sign(v) * (Math.abs(v) - .06) / .94, -1, 1); $('tiltB').firstChild.style.transform = `translateX(${s * $('tiltB').clientWidth / 2}px)`; } else s = I.x; }
-    inp.steer = s; inp.drift = !!(B.bDrift || k.ShiftLeft || k.ShiftRight || k.Space); inp.brake = !!(B.bBrake || k.ArrowDown || k.KeyS); G.gasKey = !!(k.ArrowUp || k.KeyW); G.gasBtn = !!B.bGas;
+    if (keys && dir) s = dir * WIDE;
+    inp.wide = wide; inp.steer = s; inp.brake = !!(B.bBrake || k.ArrowDown || k.KeyS); G.gasKey = !!(k.ArrowUp || k.KeyW); G.gasBtn = !!B.bGas;
   },
   hud() {
     if ($('hud').hidden) return; const m = G.me, tr = G.tr; if (!m) return;
@@ -1043,7 +1051,7 @@ function world(ci) {
   const sun = new T.DirectionalLight(c.sun, 2.3); sun.position.set(...c.sunPos); scene.add(sun, new T.HemisphereLight(c.hemi[0], c.hemi[1], 2.1));
   const sc = scenery(tr); scene.add(sc.group); return cache[ci] = { ci, c, tr, scene, anim: sc.anim };
 }
-const G = { state: 'menu', karts: [], me: null, t: 0, paused: false, input: { steer: 0, drift: false, brake: false, gas: true, item: false }, set: { assist: true, autogas: true }, LAPS, CLASSES, ITEMS, pointsFor, COURSES, M };
+const G = { state: 'menu', karts: [], me: null, t: 0, paused: false, input: { steer: 0, tap: false, brake: false, gas: true, item: false }, set: { assist: true, autogas: true }, LAPS, CLASSES, ITEMS, pointsFor, COURSES, M };
 
 function makeKart(racer, kind, player) {
   const R = typeof racer === 'object' ? racer : M.RACERS[racer], K = M.KARTS[kind], st = R.st.map((v, i) => clamp(v + K.st[i], 0, 6)), m = M.kart(R, kind), sh = new T.Mesh(shG, shM); shG.userData.keep = true;
@@ -1095,15 +1103,24 @@ function drive(k, inp, dt) {
     if (k.v > vm) k.v += (vm - k.v) * Math.min(1, dt * (k.off ? 3.2 : 1.5));
   }
   k.st0 += (inp.steer - k.st0) * Math.min(1, dt * 11);
-  const press = inp.drift && !k.pd; k.pd = inp.drift;
-  if (press && k.spin <= 0 && k.wave <= 0) { if (k.air) { if (k.trickOK > 0 && !k.trick) { k.trick = 1; k.trickT = 0; near(k, 'trick'); yell(k, 'whee'); } } else { k.vy = tr.grav < 20 ? 1.9 : 3.4; k.air = true; k.hop = true; if (k === G.me) Sound.fx('hop'); } }
-  if (inp.drift && !k.dr && (!k.air || k.hop) && Math.abs(k.st0) > .28 && k.v > G.cls.v * .5) { k.dr = Math.sign(k.st0); k.ch = 0; k.lv = 0; }
-  if (k.dr && (!inp.drift || k.v < G.cls.v * .38)) { if (!inp.drift && k.lv === 2) did(k, 'sparks'); if (!inp.drift && k.lv) boost(k, k.lv === 2 ? 1.35 : .7); k.dr = 0; k.ch = 0; k.lv = 0; }
+  /* A tap in the air after a ramp or trampoline does a trick, which pays out as a boost on landing. */
+  if (inp.tap && k.air && k.trickOK > 0 && !k.trick && k.spin <= 0) { k.trick = 1; k.trickT = 0; near(k, 'trick'); yell(k, 'whee'); }
+  /* Drifting is automatic: hold a turn and the kart starts to slide and charge. Let go and the charge becomes a boost. A quick correction does not end the slide. */
+  if (!k.auto) {
+    const held = Math.abs(inp.steer) > .7 && inp.steer * k.st0 > 0 && !inp.brake && !k.off && k.spin <= 0 && k.wave <= 0 && k.v > G.cls.v * .55;
+    /* bend: how strongly the road curves the way the kart is turning. In a corner there is a slightly longer pause allowed between taps, but letting go always ends the slide. */
+    const way = k.dr || Math.sign(inp.steer), bend = tr.S[k.i].k * way > .008;
+    if (!k.dr) { k.hs = held && !k.air ? (k.hs || 0) + dt * (bend ? 1.6 : 1) : Math.max(0, (k.hs || 0) - dt * .7); if (k.hs > .3) { k.dr = way; k.ch = 0; k.lv = 0; k.rel = 0; k.bk = 0; } }
+    else {
+      k.bend = bend; k.wide = inp.wide; k.rel = inp.steer * k.dr > .35 || inp.wide ? 0 : (k.rel || 0) + dt; k.bk = inp.steer * k.dr < -.5 ? (k.bk || 0) + dt : 0; const slow = k.v < G.cls.v * .38 || k.off && k.boost <= 0;
+      if (slow || k.bk > .16 || k.rel > (bend ? .3 : .15)) { if (!slow && k.lv) { if (k.lv === 2) did(k, 'sparks'); boost(k, k.lv === 2 ? 1.35 : .7); } k.dr = 0; k.ch = 0; k.lv = 0; k.hs = 0; }
+    }
+  }
   const spf = clamp(Math.abs(k.v) / 9, 0, 1) * (k.v < 0 ? -1 : 1), tb = .96 + k.st[2] * .06;
   let yaw = k.st0 * tb;
-  if (k.dr) { const q = k.st0 * k.dr; yaw = k.dr * (tb * .5 + .36 + q * .64); if (!k.air) { k.ch += dt * (.62 + .55 * Math.max(0, q)); const lv = k.ch > 2.1 ? 2 : k.ch > .95 ? 1 : 0; if (lv > k.lv) { k.lv = lv; if (k === G.me) Sound.fx('charge'); } } }
+  if (k.dr) { const q = k.st0 * k.dr; yaw = k.st0 * (tb * .62 + .6); if (!k.air) { k.ch += dt * Math.max(k.bend || k.wide ? .8 : 0, q); const lv = k.ch > 1.7 ? 2 : k.ch > .7 ? 1 : 0; if (lv > k.lv) { k.lv = lv; if (k === G.me) Sound.fx('charge'); } } }
   if (k.air && !k.hop) yaw *= tr.grav < 20 ? .75 : .45; if (k.wave <= 0) k.h += yaw * spf * dt;
-  if (k.assist && !k.dr && k.spin <= 0) { const lo = lim[0] + 3.5, hi = lim[1] - 3.5, d = k.lat < lo ? lo - k.lat : k.lat > hi ? hi - k.lat : 0, want = s.h + clamp(d * .1, -.4, .4), e = angd(want, k.h); if (d && Math.sign(e) === Math.sign(d)) k.h += clamp(e, -1.1, 1.1) * dt * 1.5; }
+  if (k.assist && k.spin <= 0) { const lo = lim[0] + 3.5, hi = lim[1] - 3.5, d = k.lat < lo ? lo - k.lat : k.lat > hi ? hi - k.lat : 0, want = s.h + clamp(d * .1, -.4, .4), e = angd(want, k.h); if (d && Math.sign(e) === Math.sign(d)) k.h += clamp(e, -1.1, 1.1) * dt * 1.5; }
   const gr = k.air ? 1.5 : ice ? (k.dr ? 2.6 : 3.4) : k.dr ? 5.5 : 10; k.mv += angd(k.h, k.mv) * Math.min(1, gr * dt);
   k.x += Math.sin(k.mv) * k.v * dt + (k.px || 0) * dt; k.z -= Math.cos(k.mv) * k.v * dt - (k.pz || 0) * dt; k.px = (k.px || 0) * (1 - 5 * dt); k.pz = (k.pz || 0) * (1 - 5 * dt);
   if (!k.air) { const u = tr.S[k.i]; if (u.pd) { const p = -2 * u.pd * k.lat / (u.half * u.half) * 9; k.x += u.rx * p * dt; k.z += u.rz * p * dt; } }
@@ -1116,14 +1133,14 @@ function drive(k, inp, dt) {
   /* ground */
   const g = tr.ground(k); if (g != null && !k.air && !tr.rampAt(k.s, k.lat) && q.edge !== 'o' && !q.gap) k.safe = k.s;
   if (g == null && k.y < q.y - 1 || g != null && k.y < g - 4 && k.air) { if (k.y < q.y - 5) { k.dead = 1.1; k.v = 0; near(k, W.c.id === 'splash' ? 'splash' : 'poof'); yell(k, 'ow'); burst(k.x, k.y + 1, k.z, ['#fff', '#ffe27a', '#ffffff'], 26, 11, .8, 1); } }
-  if (k.air) { k.vy -= tr.grav * dt; k.y += k.vy * dt; k.airT = (k.airT || 0) + dt; if (g != null && k.y <= g && k.y > g - 3.5) { k.y = g; const big = k.airT > .45; k.air = false; if (k === G.me && G.run && k.airT > (G.run.air || 0) && (!k.auto || G.force)) G.run.air = k.airT; if (big) { near(k, 'land'); burst(k.x, k.y + .2, k.z, '#fff', 6, 4, .5, .4); } if (k.trick) { boost(k, .95); did(k, 'tricks'); } k.trick = 0; k.hop = false; k.vy = 0; k.airT = 0; k.gy = g; } }
-  else if (g == null || k.y - g > .55) { const ramp = k.onR; k.air = true; k.hop = false; k.airT = 0; k.vy = clamp(k.gv || 0, -2, 10.5); if (ramp) { k.trickOK = .7; k.vy = Math.max(k.vy, k.v * .27); } }
+  if (k.air) { k.vy -= tr.grav * dt; k.y += k.vy * dt; k.airT = (k.airT || 0) + dt; if (g != null && k.y <= g && k.y > g - 3.5) { k.y = g; const big = k.airT > .45; k.air = false; if (k === G.me && G.run && k.airT > (G.run.air || 0) && (!k.auto || G.force)) G.run.air = k.airT; if (big) { near(k, 'land'); burst(k.x, k.y + .2, k.z, '#fff', 6, 4, .5, .4); } if (k.trick) { boost(k, .95); did(k, 'tricks'); } k.trick = 0; k.trickOK = 0; k.hop = false; k.vy = 0; k.airT = 0; k.gy = g; } }
+  else if (g == null || k.y - g > .55) { const ramp = k.onR; k.air = true; k.hop = false; k.airT = 0; k.vy = clamp(k.gv || 0, -2, 10.5); if (ramp) { k.trickOK = 9; k.vy = Math.max(k.vy, k.v * .27); } }
   else { const nv = (g - (k.gy == null ? g : k.gy)) / dt; k.gv = lerp(k.gv || 0, clamp(nv, -12, 12), .5); k.gy = g; k.y = g; k.onR = tr.rampAt(k.s, k.lat) > .8; }
-  if (!k.air) for (const b of tr.bounces) { const e = (k.s - b.s + tr.L) % tr.L; if (e < b.len) { k.vy = b.vy; k.air = true; k.hop = false; k.airT = 0; k.y += .1; k.v = Math.max(k.v, G.cls.v * .97); k.trickOK = .8; k.dr = 0; did(k, 'bounces'); near(k, 'boing'); burst(k.x, k.y, k.z, ['#fff', '#ffe27a'], 8, 5, .4, .4); break; } }
+  if (!k.air) for (const b of tr.bounces) { const e = (k.s - b.s + tr.L) % tr.L; if (e < b.len) { k.vy = b.vy; k.air = true; k.hop = false; k.airT = 0; k.y += .1; k.v = Math.max(k.v, G.cls.v * .97); k.trickOK = 9; k.dr = 0; did(k, 'bounces'); near(k, 'boing'); burst(k.x, k.y, k.z, ['#fff', '#ffe27a'], 8, 5, .4, .4); break; } }
   if (!k.air) for (const p of tr.pads) { let e = k.s - p.s; if (Math.abs(e) < 3.2 && Math.abs(k.lat - p.lat) < 2.9) { if (k.boost < .9) boost(k, 1.15, 'pad'); } }
 }
 const MOVER_FX = { taxi: 'horn', car: 'horn', bus: 'horn', icecream: 'horn', cart: 'horn', duck: 'squeak', tube: 'squeak', ball: 'boing', train: 'horn', ufo: 'charge' };
-const NOP = { steer: 0, drift: false, gas: false, brake: false };
+const NOP = { steer: 0, gas: false, brake: false };
 
 function lapDone(k) { if (k.lap > LAPS && !k.done) { k.done = G.t; if (k === G.me) { G.laps.push(G.t - (G.lapT || 0)); finish(); } } else if (k === G.me && !k.done && G.state === 'race') { G.laps.push(G.t - (G.lapT || 0)); G.lapT = G.t; UI.lap(k.lap, LAPS); if (k.lap === LAPS) { Sound.fx('last'); Sound.faster(); } else Sound.fx('lap'); } }
 function finish() {
@@ -1134,7 +1151,7 @@ function finish() {
 function ranks() { const o = G.karts.slice().sort((a, b) => a.done && b.done ? a.done - b.done : a.done ? -1 : b.done ? 1 : b.prog - a.prog); o.forEach((k, i) => k.rank = i + 1); G.order = o; }
 
 /* rivals */
-const ain = { steer: 0, drift: false, gas: true, brake: false };
+const ain = { steer: 0, gas: true, brake: false };
 function think(k, dt) {
   const tr = G.tr, a = k.ai, me = G.me; a.t -= dt; const look = 9 + k.v * .5, f = tr.at(k.i + Math.round(look / tr.ds)), s = tr.S[k.i], w = f.half - 2.2;
   if (a.t <= 0) { a.t = 1 + rand() * 2; a.want = (rand() * 2 - 1) * w * .7; for (const p of tr.pads) { const d = (p.s - k.s + tr.L) % tr.L; if (d < 70 && d > 10 && rand() < .6) a.want = p.lat; } if (!k.item && !k.roll) for (const c of G.crates) { const d = (c.s - k.s + tr.L) % tr.L; if (d < 60 && d > 8 && c.t <= 0 && rand() < .5) a.want = c.lat; } }
@@ -1144,10 +1161,10 @@ function think(k, dt) {
   for (const o of tr.islands) { const d = (o.a - k.s + tr.L) % tr.L, on = (k.s - o.a + tr.L) % tr.L < o.len; if (d < 48 || on) { if (a.isl !== o) { a.isl = o; const lo = o.l0 + w, hi = w - o.l1; a.side = lo < 2 ? 1 : hi < 2 ? -1 : k.lat < (o.l0 + o.l1) / 2 ? (rand() < .8 ? -1 : 1) : (rand() < .8 ? 1 : -1); if (on) a.side = k.lat < (o.l0 + o.l1) / 2 ? -1 : 1; } want = a.side < 0 ? clamp(want, -w, Math.max(-w, o.l0 - 2)) : clamp(want, Math.min(w, o.l1 + 2), w); } }
   for (const r of tr.ramps) { const d = (r.s - k.s + tr.L) % tr.L; if (d < 35) want = clamp(want, r.lat - r.w / 2 + 1.6, r.lat + r.w / 2 - 1.6); }
   a.lane += clamp(want - a.lane, -7 * dt, 7 * dt);
-  const tx = f.x + f.rx * a.lane, tz = f.z + f.rz * a.lane, e = angd(Math.atan2(tx - k.x, -(tz - k.z)), k.h); ain.steer = clamp(e * 3, -1, 1); ain.brake = Math.abs(e) > 1 && k.v > 14; ain.gas = !ain.brake; ain.drift = false;
+  const tx = f.x + f.rx * a.lane, tz = f.z + f.rz * a.lane, e = angd(Math.atan2(tx - k.x, -(tz - k.z)), k.h); ain.steer = clamp(e * 3, -1, 1); ain.brake = Math.abs(e) > 1 && k.v > 14; ain.gas = !ain.brake;
   /* rivals show a slide and earn a small boost in long corners */
   const cur = Math.abs(f.k) > .014 && k.v > G.cls.v * .6 && !k.air; a.sl = cur ? (a.sl || 0) + dt : a.sl > 1.3 ? (boost(k, .6, false), 0) : 0; k.fd = cur && a.sl > .3 ? Math.sign(f.k) : 0;
-  if (k.trickOK > .4 && k.trickOK < .5 && !k.trick && rand() < .3) { k.trick = 1; k.trickT = 0; }
+  if (k.air && k.trickOK > 0 && k.airT > .12 && k.airT < .22 && !k.trick && rand() < .3) { k.trick = 1; k.trickT = 0; }
   if (k === me && !G.o.attract && !G.o.demo) k.vm = 1; else { const gap = G.o.attract ? 0 : k.prog - me.prog; k.vm = G.cls.ai * a.skill * clamp(1 - gap / 1500, .93, 1.07); }
   if (k.item && !k.roll && G.state === 'race' && !k.done) { a.use -= dt; if (a.use <= 0) { a.use = 1.5 + rand() * 5; const ah = G.order[k.rank - 2], gap = ah ? ah.prog - k.prog : 999; if (k.item === 'ball' && (gap > 40 || gap < 4)) a.use = .8; else if (k.item === 'gum' && k.rank === G.karts.length) k.item = null; else use(k); } }
 }
@@ -1204,10 +1221,10 @@ function bumps(dt) {
 
 /* one fixed step */
 function step(dt) {
-  if (G.state === 'intro') { G.introT += dt; if (G.introT > 3.6) { G.state = 'count'; G.count = 3.6; G.cd = 4; camSnap(); } G.t = 0; return; }
-  if (G.state === 'count') { G.count -= dt; const c = Math.ceil(G.count); if (c !== G.cd && c <= 3 && c > 0) { UI.count(c); Sound.fx('tick'); } G.cd = c; if (G.input.drift && !G.pre) { G.pre = true; G.preT = G.count; } if (!G.input.drift) G.pre = false; if (G.count <= 0) { G.state = 'race'; UI.count(0); Sound.fx('go'); if (G.pre && G.preT < .75) boost(G.me, 1.2); G.me.pd = G.input.drift; for (const k of G.karts) if (k !== G.me && rand() < .35) boost(k, .7, false); } return; }
+  if (G.state === 'intro') { G.introT += dt; if (G.introT > 3.6) { G.state = 'count'; G.preT = 9; G.input.tap = false; G.count = 3.6; G.cd = 4; camSnap(); } G.t = 0; return; }
+  if (G.state === 'count') { G.count -= dt; const c = Math.ceil(G.count); if (c !== G.cd && c <= 3 && c > 0) { UI.count(c); Sound.fx('tick'); } G.cd = c; if (G.input.tap) { G.input.tap = false; G.preT = G.count; } if (G.count <= 0) { G.state = 'race'; UI.count(0); Sound.fx('go'); if (G.preT < .6) boost(G.me, 1.2); for (const k of G.karts) if (k !== G.me && rand() < .35) boost(k, .7, false); } return; }
   G.t += dt; if (G.state === 'finish') G.finT += dt;
-  for (const k of G.karts) { k.assist = G.set.assist && k === G.me; if (k.auto) { think(k, dt); drive(k, ain, dt); } else { G.input.gas = G.set.autogas || G.gasKey || G.gasBtn; drive(k, G.input, dt); if (G.input.item) { G.input.item = false; if (k.item && !k.roll) use(k); } } }
+  for (const k of G.karts) { k.assist = G.set.assist && k === G.me; if (k.auto) { think(k, dt); drive(k, ain, dt); } else { G.input.gas = G.set.autogas || G.gasKey || G.gasBtn; drive(k, G.input, dt); G.input.tap = false; if (G.input.item) { G.input.item = false; if (k.item && !k.roll) use(k); } } }
   bumps(dt); stepItems(dt); if (G.state !== 'finish') { ranks(); if (G.me.lap === 2 && G.me.rank === G.karts.length && G.karts.length > 2) G.run.last2 = 1; }
   if (G.o.trial && G.state === 'race') { G.recT -= dt; if (G.recT <= 0) { G.recT += .1; const k = G.me; G.rec.push(Math.round(k.x * 10), Math.round(k.y * 10), Math.round(k.z * 10), Math.round((k.h % 6.2832) * 100)); } }
   /* wrong way */
@@ -1356,7 +1373,7 @@ const medalSVG = m => `<svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><p
 const trophySVG = m => `<svg class="ic" viewBox="0 0 60 76" aria-hidden="true"><path d="M14 40H5q0 14 13 15M46 40h9q0 14-13 15" fill="none" stroke="${TONE[m][1]}" stroke-width="4"/><path d="M12 36h36q0 22-13 25v6h9v7H16v-7h9v-6Q12 58 12 36z" fill="${TONE[m][0]}"/><path d="M30 36h18q0 22-13 25v6h9v7H30z" fill="${TONE[m][1]}" opacity=".45"/><path d="M20 38V24q-7-3-7-8 0-3 3-3 2 0 4 4V7q0-3 2.500-3T25 7v-3q0-3 2.700-3t2.800 3v3q0-3 2.700-3T36 7v4q0-3 2.500-3t2.500 3v15q0 7-4 12z" fill="${TONE[m][0]}" stroke="${TONE[m][1]}" stroke-width="1.600"/></svg>`;
 const starSVG = '<svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l5.400 11.600L38 15.300l-9.300 8.700 2.500 12.700L20 30.300 8.800 36.700 11.300 24 2 15.300l12.600-1.700z" fill="#ffd23f" stroke="#c8801a" stroke-width="2" stroke-linejoin="round"/></svg>';
 const lockSVG = '<svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 18v-5a8 8 0 0 1 16 0v5" fill="none" stroke="#c4ccf4" stroke-width="4"/><rect x="7" y="17" width="26" height="19" rx="5" fill="#c4ccf4"/><path d="M18 24h4v6h-4z" fill="#33408a"/></svg>';
-const TIPS = ['Tap Drift as you leave a ramp for a trick boost.', 'Pink sparks give a longer boost than yellow ones.', 'Drive close behind a rival to catch their slipstream.', 'Hold Drift just before Go for a fast start.', 'The bass drop also knocks out paper planes that are chasing you.', 'Dodgeballs bounce off walls. Aim for the corners.', 'A bubble blocks exactly one hit. Save it for the last lap.', 'Every dare you finish is worth one star.', 'Bigger buddies shove smaller ones out of the way.'];
+const TIPS = ['Drifting too tight? Hold both sides of the screen to widen the slide.', 'Hold a turn until the sparks go pink, then let go for the longest boost.', 'Drive close behind a rival to catch their slipstream.', 'Tap the screen right before the lights turn green for a fast start.', 'The bass drop also knocks out paper planes that are chasing you.', 'Dodgeballs bounce off walls. Aim for the corners.', 'A bubble blocks exactly one hit. Save it for the last lap.', 'Every dare you finish is worth one star.', 'Bigger buddies shove smaller ones out of the way.'];
 window.Prog = { GOLD, targets, medal, best, courseMedal, DARES, stars, parts, UNLOCKS, need, slots, nextSlot, record, rankTime, fresh, EMB, emblem, logo, art, medalSVG, trophySVG, starSVG, lockSVG, TIPS };
 })();
 
@@ -1522,7 +1539,7 @@ function race() {
       /* Everyone else races you. After the first cup race the leaders start in front. You start mid pack. */
       const rest = mix(R.map((_, i) => i).filter(i => i !== mine)); o.grid = rest.map((q, i) => ({ racer: q, kind: (q + i) % 3 })); if (cup && cup.n) o.grid.sort((a, b) => (cup.pts[R[b.racer].id] || 0) - (cup.pts[R[a.racer].id] || 0)); o.grid.splice(Math.min(3, Math.ceil(rest.length / 2)), 0, { racer: mine, kind: save.kind, me: true });
     }
-    apply(); G.input.item = false; I.zero = 0; show('hud'); G.start(o); G.pre = false; setGoal(); if (!(save.steer === 'tilt' && I.tiltOn)) setTimeout(() => { if (G.state === 'intro') UI.toast('Hold the left or right side of the screen to turn', 2600); }, 2100); for (const id of ['rank', 'slot', 'map', 'info']) $(id).style.opacity = '';
+    apply(); G.input.item = false; I.zero = 0; show('hud'); G.start(o); setGoal(); if (!(save.steer === 'tilt' && I.tiltOn)) setTimeout(() => { if (G.state === 'intro') UI.toast('Hold a side to turn and drift', 2400); }, 2100); for (const id of ['rank', 'slot', 'map', 'info']) $(id).style.opacity = '';
   });
 }
 /* ---------- after the race ---------- */
@@ -1595,17 +1612,17 @@ document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click'
 $('resAgain').addEventListener('click', race); $('resQuit').addEventListener('click', home);
 
 /* pause */
-const pause = p => { if ($('hud').hidden && p || G.state === 'finish') return; G.paused = p; Sound.pause(p); show(p ? 'pause' : 'hud'); };
+const pause = p => { if ($('hud').hidden && p || G.state === 'finish') return; G.paused = p; UI.lift(); Sound.pause(p); $('msg').textContent = ''; show(p ? 'pause' : 'hud'); };
 UI.onPause = () => { if (!$('hud').hidden) pause(true); else if (!$('pause').hidden) pause(false); };
 $('pauseB').addEventListener('click', () => pause(true)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', race); $('quit').addEventListener('click', () => { Sound.pause(false); home(); }); $('recenter').addEventListener('click', () => { I.zero = Math.max(-35, Math.min(35, I.tilt)); pause(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!$('hud').hidden) pause(true); else Sound.pause(true); } else if ($('pause').hidden) Sound.pause(false); });
 $('view').addEventListener('pointerdown', () => G.skipIntro()); $('pad').addEventListener('pointerdown', () => G.skipIntro());
 
 /* settings */
-function apply() { G.set.assist = !!+save.assist; G.set.autogas = !!+save.gas; Sound.S.on = !!+save.snd; Sound.S.music = !!+save.mus; Sound.set(); const t = save.steer === 'tilt' && I.tiltOn; $('pad').hidden = t; for (const e of document.querySelectorAll('.turn')) e.style.display = t ? 'none' : ''; $('btns').classList.toggle('wide', t); $('tiltB').hidden = !t; $('bGas').hidden = !!+save.gas; $('sSens').value = 57 - save.sens; }
+function apply() { G.set.assist = !!+save.assist; G.set.autogas = !!+save.gas; Sound.S.on = !!+save.snd; Sound.S.music = !!+save.mus; Sound.set(); const t = save.steer === 'tilt' && I.tiltOn;  for (const e of document.querySelectorAll('.turn')) e.style.display = t ? 'none' : ''; { const l = save.side === 'left'; $('btns').classList.toggle('lefty', l); $('bGas').classList.toggle('lefty', !l); } $('tiltB').hidden = !t; $('bGas').hidden = !!+save.gas; $('sSens').value = 57 - save.sens; }
 function tiltFail() { save.steer = 'touch'; store(); press($('sSteer'), 'touch'); $('tiltNote').hidden = false; $('tiltNote').textContent = 'Tilt is not available here. Open this page in Safari or Chrome on your phone and allow motion access. Touch steering is on for now.'; UI.toast('Tilt unavailable. Touch steering is on.'); apply(); }
 seg('sSteer', () => save.steer, async v => { save.steer = v; $('tiltNote').hidden = true; if (v === 'tilt') { $('tiltNote').hidden = false; $('tiltNote').textContent = 'Checking for motion access'; if (await UI.tiltOn()) $('tiltNote').textContent = 'Tilt is on. Hold the phone like a wheel and turn it.'; else tiltFail(); } apply(); });
-seg('sInv', () => save.inv, v => { save.inv = +v; }); seg('sAssist', () => save.assist, v => { save.assist = +v; apply(); }); seg('sGas', () => save.gas, v => { save.gas = +v; apply(); }); seg('sMus', () => save.mus, v => { save.mus = +v; apply(); }); seg('sSnd', () => save.snd, v => { save.snd = +v; apply(); });
+seg('sSide', () => save.side, v => { save.side = v === 'left' ? 'left' : 'right'; apply(); }); seg('sInv', () => save.inv, v => { save.inv = +v; }); seg('sAssist', () => save.assist, v => { save.assist = +v; apply(); }); seg('sGas', () => save.gas, v => { save.gas = +v; apply(); }); seg('sMus', () => save.mus, v => { save.mus = +v; apply(); }); seg('sSnd', () => save.snd, v => { save.snd = +v; apply(); });
 $('sSens').addEventListener('input', e => { save.sens = 57 - e.target.value; store(); });
 $('openSet').addEventListener('click', () => { Sound.init(); setFrom = 'home'; show('settings'); }); $('pSet').addEventListener('click', () => { setFrom = 'pause'; show('settings'); }); $('closeSet').addEventListener('click', () => { apply(); show(setFrom || 'home'); });
 if (!document.fullscreenEnabled) $('fullB').hidden = true; $('fullB').addEventListener('click', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } } catch (e) {} });
