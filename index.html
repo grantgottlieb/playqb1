@@ -1221,6 +1221,12 @@ body.easyThrow [data-hard]{display:none}
 @keyframes gamesPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.gamesPop,.gamesCard{animation:none}}
 .setting label small{display:block;font-size:13px;font-weight:500;opacity:.7;margin-top:2px;letter-spacing:.01em;text-transform:none}
+/* Accessible Mode drive result */
+.accDrive{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#0e151c;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);cursor:pointer;animation:accIn .2s ease-out}
+.accDrive[hidden]{display:none}
+#accDrive #adCanvas{width:min(100vw,150.6vh);height:auto;aspect-ratio:1024 / 680;max-height:100vh;display:block}
+body.accDriveOn #touchUI,body.accDriveOn .tc{visibility:hidden}
+@keyframes accIn{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body class="onhome">
@@ -1354,6 +1360,10 @@ body.easyThrow [data-hard]{display:none}
     </div>
   </div>
 
+  <!-- Accessible Mode: the defense's drive result, the sideline tablet full screen. Tap anywhere to play offense -->
+  <div id="accDrive" class="accDrive" hidden role="dialog" aria-label="Drive result. Tap to play offense">
+    <canvas id="adCanvas" width="1024" height="680"></canvas>
+  </div>
   <div id="overlay">
     <div id="pHome" class="home">
       <button id="infoBtn" class="infoBtn" type="button" aria-label="How PlayQB1 works">i</button>
@@ -1471,7 +1481,7 @@ body.easyThrow [data-hard]{display:none}
         <div class="setting"><label for="setFov">Field of view</label><input id="setFov" type="range" min="60" max="100" step="1"><output id="outFov"></output></div>
         <div class="setting"><label for="setInvert">Invert vertical look</label><input id="setInvert" type="checkbox"></div>
         <div class="setting"><label for="setPreview">Show routes before the snap</label><input id="setPreview" type="checkbox"></div>
-        <div class="setting"><label for="setSimple">Accessible Mode<small>One tap throws, a short playbook, and your defense plays itself</small></label><input id="setSimple" type="checkbox"></div>
+        <div class="setting"><label for="setSimple">Accessible Mode<small>One tap throws, a short playbook, and you skip straight to your defense's result</small></label><input id="setSimple" type="checkbox"></div>
         <div class="setting"><label for="setPresent">Broadcast presentation: replays and TV graphics</label><input id="setPresent" type="checkbox"></div>
         <div class="setting"><label for="setTouch">On screen touch controls</label><select id="setTouch"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></div>
         <div class="setting"><label for="setMusic">Music volume</label><input id="setMusic" type="range" min="0" max="1" step="0.05"><output id="outMusic"></output></div>
@@ -4580,9 +4590,39 @@ function startOppDrive(yard){
   opp.over = null; opp.auto = false; opp.timer = 0; opp.title = "";
   opp.log = [(ot ? "Overtime. " : "") + "Opponent ball at " + oppYardLabel(yard)];
   showSideline("drive");
-  // Accessible Mode: the defense plays itself, after a short beat to see the new drive
-  if (autoDefense()){ opp.auto = true; opp.timer = -0.8; }
   saveGame("sideline");
+  // Accessible Mode: no plays to watch. The whole drive resolves at once and the result shows full screen
+  if (autoDefense()) accDriveNow();
+}
+let simQuiet = false, accTimer = 0;
+function accDriveNow(){
+  const start = opp.yard;
+  holdTablet = true; simQuiet = true;
+  for (let i = 0; i < 80 && !opp.over && opp.view === "drive"; i++) simPlay();
+  simQuiet = false;
+  deferredBreak = 0;   // the quarter change shows on the tablet; no extra card to close
+  finishOppAnim();
+  if (opp.over) accDriveShow();
+}
+function accDriveShow(){
+  const ov = $("accDrive"), c = $("adCanvas");
+  drawTablet();
+  c.getContext("2d").drawImage(tabCanvas, 0, 0, c.width, c.height);
+  ov.hidden = false;
+  document.body.classList.add("accDriveOn");
+  clearTimeout(accTimer);
+  // Nobody tapped: move on by itself after a few seconds
+  accTimer = setTimeout(accDriveGo, 6000);
+}
+function accDriveHide(){
+  clearTimeout(accTimer);
+  const ov = $("accDrive");
+  if (ov && !ov.hidden){ ov.hidden = true; document.body.classList.remove("accDriveOn"); }
+}
+function accDriveGo(){
+  if ($("accDrive").hidden) return;
+  accDriveHide();
+  if (state === "sideline" && opp.over && opp.view === "drive") goNext(opp.over);
 }
 // Accessible Mode, single player only: no sim buttons to press on defense
 function autoDefense(){ return !!settings.simple && !mp && !olGame && mode === "game"; }
@@ -4691,6 +4731,7 @@ function beginUserDrive(yard){
 }
 // Go wherever the last result points: a kickoff after scores, the tablet for their ball, or halftime and the final
 function goNext(n){
+  accDriveHide();
   if (n.otStart){ startOT(); return; }
   if (n.otDone){ otPossessionDone(); return; }
   if (n.otTwo){ otShootUser(); return; }
@@ -4990,6 +5031,8 @@ function flipCoin(call){
 }
 // Aerial kickoff: the ball sails into the receiving team's end zone for a touchback
 function kickoffShot(receiver, after){
+  // Accessible Mode: no first person kickoff, straight to the next drive
+  if (autoDefense()){ fadeThrough(after); return; }
   state = "kickoff";
   setCinema(true);
   tablet.visible = false;
@@ -5735,7 +5778,7 @@ function canDefTimeout(){
 function baseTabletButtons(){
   if (opp.view === "final") return olGame ? [{label:"Your games", act:"olgames"}, {label:"Main menu", act:"home"}] : [{label:"Play again", act:"again"}, {label:"Main menu", act:"home"}];
   if (opp.view === "half") return [{label:"Start the second half", act:"second"}];
-  if (opp.over) return [{label:opp.over.final ? "End game" : opp.over.half ? "End half" : opp.over.otStart ? "Overtime" : opp.over.otDone ? "Continue" : "Take the field", act:"field"}];
+  if (opp.over) return [{label:opp.over.final ? "End game" : opp.over.half ? "End half" : opp.over.otStart ? "Overtime" : opp.over.otDone ? "Continue" : autoDefense() ? "Play offense" : "Take the field", act:"field"}];
   if (autoDefense()) return [];   // nothing to press: the drive plays itself
   return [{label:"Sim next play", act:"next"}, {label:opp.auto ? "Simming the drive" : "Sim this drive", act:"drive"}];
 }
@@ -5772,7 +5815,7 @@ function drawTablet(){
   } else if (opp.over){
     title = opp.title;
     sub = opp.over.final ? "That’s the game" : opp.over.half ? "Halftime is next" : opp.over.otStart ? "Tied after four quarters" :
-      opp.over.otDone ? "Overtime possession over" : opp.over.otTwo ? "Your two point try" : "Your ball at " + userYardLabel(opp.over.user) + (autoDefense() ? ". Get ready" : "");
+      opp.over.otDone ? "Overtime possession over" : opp.over.otTwo ? "Your two point try" : "Your ball at " + userYardLabel(opp.over.user);
   } else {
     title = opp.waiting ? "Waiting on " + awayAbbr() : mp ? awayAbbr() + " ball" : autoDefense() ? "Your defense is playing" : "Opponent ball";
     sub = opp.waiting ? "Their drive shows up here when it’s done" : oppDownLabel() + " at " + oppYardLabel(opp.yard);
@@ -5794,7 +5837,9 @@ function drawTablet(){
       g.beginPath(); g.moveTo(x, fy); g.lineTo(x, fy + fh); g.stroke();
       if (y > 0 && y < 100) g.fillText(String(Math.min(y, 100 - y)), x, fy + 18);
     }
-    const bx = fx + ez + opp.yard * px, my = fy + fh / 2;
+    // Once the drive is over and it's your ball, the marker shows where you start, pointing the way you go
+    const yours = !!opp.over && opp.over.user !== undefined && !opp.over.final && !opp.over.half;
+    const bx = fx + ez + (yours ? 100 - opp.over.user : opp.yard) * px, my = fy + fh / 2;
     if (!opp.over && opp.yard + opp.toGo < 100){
       g.strokeStyle = "#ffd21f"; g.lineWidth = 5;
       g.beginPath(); g.moveTo(bx + opp.toGo * px, fy); g.lineTo(bx + opp.toGo * px, fy + fh); g.stroke();
@@ -5802,7 +5847,8 @@ function drawTablet(){
     g.strokeStyle = "#5b9bff"; g.lineWidth = 5;
     g.beginPath(); g.moveTo(bx, fy); g.lineTo(bx, fy + fh); g.stroke();
     g.fillStyle = "#7a3e1d"; g.beginPath(); g.ellipse(bx, my + 10, 15, 9, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#f2b33d"; g.beginPath(); g.moveTo(bx + 24, my + 2); g.lineTo(bx + 40, my + 10); g.lineTo(bx + 24, my + 18); g.fill();
+    const dir = yours ? -1 : 1;
+    g.fillStyle = "#f2b33d"; g.beginPath(); g.moveTo(bx + 24 * dir, my + 2); g.lineTo(bx + 40 * dir, my + 10); g.lineTo(bx + 24 * dir, my + 18); g.fill();
     g.textAlign = "left";
     ly = 386;
   }
@@ -5903,13 +5949,8 @@ function updateSideline(dt){
       simOne();
     }
   }
-  // Accessible Mode: a quarter break pauses the auto sim; pick it back up once the break card is closed
-  if (autoDefense() && opp.view === "drive" && !opp.over && !opp.auto && !opp.film && !deferredBreak && !document.body.classList.contains("breakopen")){ opp.auto = true; opp.timer = -0.6; }
-  // Accessible Mode: once the drive ends, a short pause to read the result, then on to the next thing
-  if (autoDefense() && opp.view === "drive" && opp.over && !oppAnim && !cine && !holdTablet){
-    opp.advT = (opp.advT || 0) + dt;
-    if (opp.advT >= 1.8){ opp.advT = 0; const n = opp.over; goNext(n); }
-  } else opp.advT = 0;
+  // Accessible Mode: if a drive is ever left unfinished (a resumed save), finish it the quick way
+  if (autoDefense() && opp.view === "drive" && !opp.over && !oppAnim && !cine && !holdTablet && $("accDrive").hidden && !document.body.classList.contains("breakopen")) accDriveNow();
 }
 document.addEventListener("mousemove", e => {
   const r = canvas.getBoundingClientRect();
@@ -11008,6 +11049,7 @@ function sfxEndPlay(main, result){
 }
 // Opponent drives on the tablet: a distant collision and the whistle
 function sfxSimPlay(){
+  if (simQuiet) return;
   if (!sndReady()) return;
   const t = SND.ctx.currentTime;
   if (t - (SND.lastSim || 0) < 0.35) return;
@@ -11673,9 +11715,12 @@ $("pPlaybook").addEventListener("change", e => {
 });
 $("btnPlaybook").addEventListener("click", () => { renderPlaybook(); showPane("pPlaybook"); });
 $("setSimple").checked = !!settings.simple;
+$("accDrive").addEventListener("click", accDriveGo);
+document.addEventListener("keydown", e => {
+  if (!$("accDrive").hidden && (e.code === "Enter" || e.code === "Space")){ e.preventDefault(); e.stopPropagation(); accDriveGo(); }
+}, true);
 $("setSimple").addEventListener("change", e => {
   settings.simple = e.target.checked; saveSettings(); folderIdx = 0; easyThrowSync();
-  if (state === "sideline" && opp.view === "drive" && !opp.over) opp.auto = autoDefense() || opp.auto;
   if (typeof drawTablet === "function") drawTablet();
 });
 easyThrowSync();
