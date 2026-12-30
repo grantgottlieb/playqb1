@@ -1220,6 +1220,7 @@ body.easyThrow [data-hard]{display:none}
 @keyframes gamesFade{from{opacity:0}to{opacity:1}}
 @keyframes gamesPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.gamesPop,.gamesCard{animation:none}}
+.setting label small{display:block;font-size:13px;font-weight:500;opacity:.7;margin-top:2px;letter-spacing:.01em;text-transform:none}
 </style>
 </head>
 <body class="onhome">
@@ -1345,7 +1346,7 @@ body.easyThrow [data-hard]{display:none}
           <span class="gameSub">First person quarterback</span>
           <span class="gameHere">You're here</span>
         </a>
-        <a class="gameLink" href="https://playqb1.com/playxi.html">
+        <a class="gameLink" href="https://playqb1.com/playxi">
           <span class="gameMark">PLAY<span class="xi">XI</span></span>
           <span class="gameSub">First person soccer</span>
         </a>
@@ -1470,7 +1471,7 @@ body.easyThrow [data-hard]{display:none}
         <div class="setting"><label for="setFov">Field of view</label><input id="setFov" type="range" min="60" max="100" step="1"><output id="outFov"></output></div>
         <div class="setting"><label for="setInvert">Invert vertical look</label><input id="setInvert" type="checkbox"></div>
         <div class="setting"><label for="setPreview">Show routes before the snap</label><input id="setPreview" type="checkbox"></div>
-        <div class="setting"><label for="setSimple">Accessible Mode</label><input id="setSimple" type="checkbox"></div>
+        <div class="setting"><label for="setSimple">Accessible Mode<small>One tap throws, a short playbook, and your defense plays itself</small></label><input id="setSimple" type="checkbox"></div>
         <div class="setting"><label for="setPresent">Broadcast presentation: replays and TV graphics</label><input id="setPresent" type="checkbox"></div>
         <div class="setting"><label for="setTouch">On screen touch controls</label><select id="setTouch"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></div>
         <div class="setting"><label for="setMusic">Music volume</label><input id="setMusic" type="range" min="0" max="1" step="0.05"><output id="outMusic"></output></div>
@@ -4579,8 +4580,12 @@ function startOppDrive(yard){
   opp.over = null; opp.auto = false; opp.timer = 0; opp.title = "";
   opp.log = [(ot ? "Overtime. " : "") + "Opponent ball at " + oppYardLabel(yard)];
   showSideline("drive");
+  // Accessible Mode: the defense plays itself, after a short beat to see the new drive
+  if (autoDefense()){ opp.auto = true; opp.timer = -0.8; }
   saveGame("sideline");
 }
+// Accessible Mode, single player only: no sim buttons to press on defense
+function autoDefense(){ return !!settings.simple && !mp && !olGame && mode === "game"; }
 function placeOppMarkers(){
   if (holdTablet) return;
   const z = -CFG.goal + opp.yard, drive = opp.view === "drive";
@@ -5718,6 +5723,7 @@ function tabletButtonDefs(){
     return fb;
   }
   const b = baseTabletButtons();
+  if (autoDefense() && opp.view === "drive") return b;
   if (canDefTimeout()) b.splice(2, 0, {label:"Timeout (" + timeouts + ")", act:"defTO"});
   if (mode === "game" && opp.view === "drive") b.push({label:"Film", act:"film"});
   return b;
@@ -5730,6 +5736,7 @@ function baseTabletButtons(){
   if (opp.view === "final") return olGame ? [{label:"Your games", act:"olgames"}, {label:"Main menu", act:"home"}] : [{label:"Play again", act:"again"}, {label:"Main menu", act:"home"}];
   if (opp.view === "half") return [{label:"Start the second half", act:"second"}];
   if (opp.over) return [{label:opp.over.final ? "End game" : opp.over.half ? "End half" : opp.over.otStart ? "Overtime" : opp.over.otDone ? "Continue" : "Take the field", act:"field"}];
+  if (autoDefense()) return [];   // nothing to press: the drive plays itself
   return [{label:"Sim next play", act:"next"}, {label:opp.auto ? "Simming the drive" : "Sim this drive", act:"drive"}];
 }
 function drawTablet(){
@@ -5765,9 +5772,9 @@ function drawTablet(){
   } else if (opp.over){
     title = opp.title;
     sub = opp.over.final ? "That’s the game" : opp.over.half ? "Halftime is next" : opp.over.otStart ? "Tied after four quarters" :
-      opp.over.otDone ? "Overtime possession over" : opp.over.otTwo ? "Your two point try" : "Your ball at " + userYardLabel(opp.over.user);
+      opp.over.otDone ? "Overtime possession over" : opp.over.otTwo ? "Your two point try" : "Your ball at " + userYardLabel(opp.over.user) + (autoDefense() ? ". Get ready" : "");
   } else {
-    title = opp.waiting ? "Waiting on " + awayAbbr() : mp ? awayAbbr() + " ball" : "Opponent ball";
+    title = opp.waiting ? "Waiting on " + awayAbbr() : mp ? awayAbbr() + " ball" : autoDefense() ? "Your defense is playing" : "Opponent ball";
     sub = opp.waiting ? "Their drive shows up here when it’s done" : oppDownLabel() + " at " + oppYardLabel(opp.yard);
   }
   g.textAlign = "left"; g.fillStyle = "#f2b33d"; g.font = "800 50px " + F;
@@ -5889,13 +5896,20 @@ function updateSideline(dt){
   tablet.lookAt(qb.x, ey, qb.z);
   const h = tabLift > 0.9 ? tabletPick() : -1;
   if (h !== tabHover){ tabHover = h; drawTablet(); }
-  if (opp.auto && !opp.over && !oppAnim){
+  if (opp.auto && !opp.over && !oppAnim && !cine){
     opp.timer += dt;
-    if (opp.timer >= 0.45){
+    if (opp.timer >= (autoDefense() ? 0.3 : 0.45)){
       opp.timer = 0;
       simOne();
     }
   }
+  // Accessible Mode: a quarter break pauses the auto sim; pick it back up once the break card is closed
+  if (autoDefense() && opp.view === "drive" && !opp.over && !opp.auto && !opp.film && !deferredBreak && !document.body.classList.contains("breakopen")){ opp.auto = true; opp.timer = -0.6; }
+  // Accessible Mode: once the drive ends, a short pause to read the result, then on to the next thing
+  if (autoDefense() && opp.view === "drive" && opp.over && !oppAnim && !cine && !holdTablet){
+    opp.advT = (opp.advT || 0) + dt;
+    if (opp.advT >= 1.8){ opp.advT = 0; const n = opp.over; goNext(n); }
+  } else opp.advT = 0;
 }
 document.addEventListener("mousemove", e => {
   const r = canvas.getBoundingClientRect();
@@ -6827,7 +6841,7 @@ document.addEventListener("keydown", e => {
   if (state === "sideline"){
     if (e.code === "KeyN") tabletAct("next");
     if (e.code === "KeyD") tabletAct("drive");
-    if (e.code === "Enter" || e.code === "Space") tabletAct(tabletButtonDefs()[0].act);
+    if (e.code === "Enter" || e.code === "Space"){ const tb = tabletButtonDefs()[0]; if (tb) tabletAct(tb.act); }
     return;
   }
   if (e.code === "Space" && state === "presnap"){
@@ -6921,7 +6935,9 @@ function frame(now){
             if (state === "playcall") renderMenu();
           }
         } else if (pclock <= 0 && (state === "playcall" || state === "presnap")){
-          delayOfGame();
+          // Accessible Mode: take all the time you need, no delay of game penalty
+          if (autoDefense()) pclock = 0;
+          else delayOfGame();
         }
       }
     }
@@ -11037,7 +11053,7 @@ function tcPress(){
   else if (a === "Snap" || a === "Motion"){ if (motion){ if (motion.setT >= 0) snap(); } else if (curPlay().motion) startMotion(); else snap(); }
   else if (a === "Throw"){ if (easyThrowOn()) easyThrow(); else { charging = true; charge = 0; } }
   else if (a === "Next" && state === "dead") resetPlay();
-  else if (a === "Next" && state === "sideline") tabletAct(tabletButtonDefs()[0].act);
+  else if (a === "Next" && state === "sideline"){ const tb = tabletButtonDefs()[0]; if (tb) tabletAct(tb.act); }
 }
 function tcRelease(){
   if (charging && state === "live") throwBall();
@@ -11657,7 +11673,11 @@ $("pPlaybook").addEventListener("change", e => {
 });
 $("btnPlaybook").addEventListener("click", () => { renderPlaybook(); showPane("pPlaybook"); });
 $("setSimple").checked = !!settings.simple;
-$("setSimple").addEventListener("change", e => { settings.simple = e.target.checked; saveSettings(); folderIdx = 0; easyThrowSync(); });
+$("setSimple").addEventListener("change", e => {
+  settings.simple = e.target.checked; saveSettings(); folderIdx = 0; easyThrowSync();
+  if (state === "sideline" && opp.view === "drive" && !opp.over) opp.auto = autoDefense() || opp.auto;
+  if (typeof drawTablet === "function") drawTablet();
+});
 easyThrowSync();
 
 // ---------- Scroll hints: anything that scrolls fades out at the bottom while there's more below ----------
