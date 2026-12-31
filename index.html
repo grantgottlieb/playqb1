@@ -1221,10 +1221,11 @@ body.easyThrow [data-hard]{display:none}
 @keyframes gamesPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.gamesPop,.gamesCard{animation:none}}
 .setting label small{display:block;font-size:13px;font-weight:500;opacity:.7;margin-top:2px;letter-spacing:.01em;text-transform:none}
-/* Accessible Mode drive result */
-.accDrive{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#0e151c;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);cursor:pointer;animation:accIn .2s ease-out}
+/* Accessible Mode drive result: the tablet floats over the stadium, and a tap anywhere moves on */
+.accDrive{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(4,10,18,.28);padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);cursor:pointer;animation:accIn .25s ease-out}
 .accDrive[hidden]{display:none}
-#accDrive #adCanvas{width:min(100vw,150.6vh);height:auto;aspect-ratio:1024 / 680;max-height:100vh;display:block}
+#accDrive #adCanvas{width:min(84vw,126vh);height:auto;aspect-ratio:1024 / 680;display:block;border:8px solid #1b2733;border-radius:20px;box-shadow:0 18px 60px rgba(0,0,0,.55);animation:accRise .3s ease-out}
+@keyframes accRise{from{transform:translateY(14px) scale(.97)}to{transform:none}}
 body.accDriveOn #touchUI,body.accDriveOn .tc{visibility:hidden}
 @keyframes accIn{from{opacity:0}to{opacity:1}}
 </style>
@@ -4610,6 +4611,8 @@ function accDriveShow(){
   c.getContext("2d").drawImage(tabCanvas, 0, 0, c.width, c.height);
   ov.hidden = false;
   document.body.classList.add("accDriveOn");
+  tablet.visible = false;
+  pitchGoal = 0.06;
   clearTimeout(accTimer);
   // Nobody tapped: move on by itself after a few seconds
   accTimer = setTimeout(accDriveGo, 6000);
@@ -4617,7 +4620,7 @@ function accDriveShow(){
 function accDriveHide(){
   clearTimeout(accTimer);
   const ov = $("accDrive");
-  if (ov && !ov.hidden){ ov.hidden = true; document.body.classList.remove("accDriveOn"); }
+  if (ov && !ov.hidden){ ov.hidden = true; document.body.classList.remove("accDriveOn"); if (state === "sideline") tablet.visible = true; }
 }
 function accDriveGo(){
   if ($("accDrive").hidden) return;
@@ -6791,6 +6794,7 @@ document.addEventListener("pointerlockerror", lockFailed);
 document.addEventListener("mousemove", e => {
   if (vc.on){ moveVCursor(e.movementX || 0, e.movementY || 0); return; }
   if (!playing || state === "playcall" || breakOpen) return;
+  if (document.body.classList.contains("accDriveOn")) return;   // the view holds still behind the drive result
   // On the sideline with a free cursor, the mouse points at the tablet instead of turning your head
   if (state === "sideline" && !document.pointerLockElement && !fallbackLook) return;
   const s = CFG.baseSens * settings.sens;
@@ -6804,6 +6808,7 @@ canvas.addEventListener("mousedown", e => {
   if (e.button !== 0) return;
   if (state === "intro"){ skipIntro(); return; }
   if (state === "dead"){ resetPlay(); return; }
+  if (state === "sideline" && document.body.classList.contains("accDriveOn")){ accDriveGo(); return; }
   if (state === "sideline"){
     const i = tabletPick();
     if (i >= 0) tabletAct(tabButtons[i].act);
